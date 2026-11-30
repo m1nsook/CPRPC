@@ -31,8 +31,14 @@ int main() {
     s.phase = Phase::NoPlayer;
     check(format(s,p,123)->state.empty(), "no stale player data");
     check(format(s,p,123)->details == "In menus or loading", "no-player activity");
-    s.phase = Phase::Mounted;
+    s.phase = Phase::Mounted; s.vehicle.clear();
     check(format(s,p,123)->details == "Traveling in a vehicle", "mounted not necessarily driver");
+    s.vehicle = "Caliburn";
+    check(format(s,p,123)->details == "Traveling in Caliburn", "named passenger vehicle");
+    s.phase = Phase::InWorld; s.lifePath = "Corpo"; p.quest = false; p.progression = true;
+    check(format(s,p,123)->state == "Level 60 | Street Cred 50 | Corpo", "second line / life path");
+    p.progression = false;
+    check(format(s,p,123)->state.empty(), "life path follows progression privacy");
     p.enabled = false;
     check(!format(s,p,123), "disabled");
 }

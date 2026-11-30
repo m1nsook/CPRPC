@@ -104,7 +104,7 @@ bool update(RED4ext::CGameApplication*) {
         const auto requestGeneration = generation;
         const auto request = ++requestNumber;
         const auto sentAt = Clock::now();
-        log(true, ("CPRPC: submitting presence #" + std::to_string(request) + " details=" + presence->details).c_str());
+        log(true, ("CPRPC: submitting presence #" + std::to_string(request) + " details=" + presence->details + " state=" + presence->state).c_str());
         client->UpdateRichPresence(activity, [requestGeneration, request, sentAt](discordpp::ClientResult result) {
             if (generation != requestGeneration) return;
             if (result.Successful()) {
@@ -145,7 +145,7 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(RED4ext::v1::PluginHandle h,
 RED4EXT_C_EXPORT void RED4EXT_CALL Query(RED4ext::v1::PluginInfo* info) {
     info->name = L"CPRPC";
     info->author = L"MISO";
-    info->version = RED4EXT_V1_SEMVER(0,2,2);
+    info->version = RED4EXT_V1_SEMVER(0,3,0);
     info->runtime = RED4EXT_V1_RUNTIME_VERSION_LATEST;
     info->sdk = RED4EXT_V1_SDK_VERSION_CURRENT;
 }
