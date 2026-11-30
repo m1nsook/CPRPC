@@ -25,6 +25,9 @@ std::optional<Presence> format(const Snapshot& s, const Privacy& p, std::uint64_
     Presence out;
     out.startMs = p.timer ? startMs : 0;
     switch (s.phase) {
+    case Phase::NoPlayer: out.details = "In menus or loading"; break;
+    case Phase::Mounted: out.details = "Traveling in a vehicle"; break;
+    case Phase::InWorld: out.details = "In Night City"; break;
     case Phase::Menu: out.details = "Main menu"; break;
     case Phase::Loading: out.details = "Loading Night City"; break;
     case Phase::Exploring: out.details = "Exploring Night City"; break;
@@ -38,7 +41,7 @@ std::optional<Presence> format(const Snapshot& s, const Privacy& p, std::uint64_
     default: out.details = "Playing Cyberpunk 2077"; break;
     }
     // Never carry gameplay fields into menus, loading, or unknown states.
-    if (s.phase == Phase::Menu || s.phase == Phase::Loading || s.phase == Phase::Unknown) return out;
+    if (s.phase == Phase::Menu || s.phase == Phase::Loading || s.phase == Phase::Unknown || s.phase == Phase::NoPlayer) return out;
     if (p.district) append(out.state, s.district);
     if (p.progression && s.level && *s.level > 0) append(out.state, "Level " + std::to_string(*s.level));
     if (p.progression && s.streetCred && *s.streetCred >= 0) append(out.state, "Street Cred " + std::to_string(*s.streetCred));

@@ -1,7 +1,8 @@
 # Development
 
 - Native RED4ext lifecycle: callback pump on the game thread, generic presence, periodic refresh, shutdown cleanup.
-- Game-state reader: verify player attachment and save transitions first; then district, vehicle, combat, wanted level, progression, quests and radio. Unknown fields must be omitted, not invented.
+- 0.1.0 baseline: user confirmed successful native build, Discord presence and clean RED4ext unload on game 2.50. Commit c861801b6284b9bb18feb70eb1e2aa6a2b0c72.
+- 0.2.0: experimental native-only reflected player, combat and mounted queries on the Running callback; signature and return type checks, no raw offsets or script bytecode invocation. Unknown fields omitted; mounted does not imply driving. Sample every 2 seconds, minimum 15 seconds between activity requests, 60-second refresh. Verify method availability, load/return-to-menu transitions and shutdown in-game. District, vehicle names, wanted level, progression, quests and radio remain pending.
 - Presence renderer: session timer and CPRPC link button are wired. Optional large/small asset keys and hover text are implemented, disabled by default until the application assets are registered. Clickable details and state are supported by the SDK but not configured yet. No join or multiplayer features.
 - SDK verification: the supplied Windows x64 release archive contains both headers, the import library and DLL at the documented paths. The selected C++ SDK calls have passed a header-only Clang syntax check; a full MSVC link and game test remain required. The RED4ext Running callback signature and behavior were also checked against the pinned SDK headers.
 - Privacy: quest names opt-in; settings integration with M1 Arc 1.1.0 remains optional. Current rules are internal; no settings interface is implemented yet.

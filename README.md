@@ -6,7 +6,7 @@ Target: Cyberpunk 2077 2.50, RED4ext 1.31.1+, Windows x64. No CET dependency. M1
 
 ## Development status
 
-Early development. The native entry point and local Social SDK adapter are implemented but not yet compiled or tested against the game. The adapter publishes a generic session presence only; district, quest, vehicle, combat and progression fields require a verified game-state reader. The portable core contains formatting and privacy rules for those future fields.
+0.1.0 was confirmed working in Cyberpunk 2077 2.50 with RED4ext 1.31.1: Discord activity, session timer and plugin unload. 0.2.0 adds experimental read-only game-state probes (player attachment, native combat and mounted-vehicle queries), change-driven updates and diagnostics. These new probes require in-game verification. District, wanted level, progression, vehicle names and quest data are not yet wired. No CET or redscript dependency.
 
 ## Build
 

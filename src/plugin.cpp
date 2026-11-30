@@ -2,6 +2,7 @@
 #define DISCORDPP_IMPLEMENTATION
 #include <discordpp.h>
 #include "presence.hpp"
+#include "game_state.hpp"
 #include <chrono>
 #include <memory>
 #include <string>
@@ -11,7 +12,10 @@ using Clock = std::chrono::steady_clock;
 const RED4ext::v1::Sdk* sdk = nullptr;
 RED4ext::v1::PluginHandle handle{};
 std::unique_ptr<discordpp::Client> client;
-Clock::time_point nextUpdate{};
+Clock::time_point nextUpdate{}, nextPublish{}, refreshAt{};
+std::optional<cprpc::Presence> lastSent;
+std::string lastDiagnostic;
+unsigned generation = 0;
 std::uint64_t startMs = 0;
 
 void log(bool success, const char* message) {
@@ -20,6 +24,9 @@ void log(bool success, const char* message) {
     if (!success && sdk->logger->Warn) sdk->logger->Warn(handle, message);
 }
 void stop() {
+    ++generation;
+    lastSent.reset();
+    lastDiagnostic.clear();
     if (client) {
         client->ClearRichPresence();
         discordpp::RunCallbacks();
@@ -32,7 +39,10 @@ bool enter(RED4ext::CGameApplication*) {
         client->SetApplicationId(CPRPC_APPLICATION_ID);
         startMs = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::system_clock::now().time_since_epoch()).count());
-        nextUpdate = Clock::time_point{};
+        nextUpdate = nextPublish = refreshAt = Clock::time_point{};
+        lastSent.reset();
+        lastDiagnostic.clear();
+        ++generation;
         log(true,"CPRPC: local Discord client initialized");
     } catch (...) { client.reset(); log(false,"CPRPC: initialization failed"); }
     return true;
@@ -43,10 +53,17 @@ bool update(RED4ext::CGameApplication*) {
         discordpp::RunCallbacks();
         auto now = Clock::now();
         if (now < nextUpdate) return true;
-        nextUpdate = now + std::chrono::seconds(60);
-        // Running is an engine lifecycle state, not evidence that V is in a save.
-        // Never publish guessed district, quest, or player stats.
-        const auto presence = cprpc::format({}, {}, startMs);
+        nextUpdate = now + std::chrono::seconds(2);
+        const auto sample = cprpc::readGame();
+        if (sample.diagnostic != lastDiagnostic) {
+            lastDiagnostic = sample.diagnostic;
+            log(true, ("CPRPC: state probe: " + lastDiagnostic).c_str());
+        }
+        const auto presence = cprpc::format(sample.snapshot, {}, startMs);
+        if (now < nextPublish || (lastSent == presence && now < refreshAt)) return true;
+        nextPublish = now + std::chrono::seconds(15);
+        refreshAt = now + std::chrono::seconds(60);
+        lastSent = presence;
         discordpp::Activity activity;
         activity.SetType(discordpp::ActivityTypes::Playing);
         if (!presence) {
@@ -72,7 +89,9 @@ bool update(RED4ext::CGameApplication*) {
         button.SetLabel("CPRPC");
         button.SetUrl("https://github.com/m1nsook/CPRPC");
         activity.AddButton(button);
-        client->UpdateRichPresence(activity, [](discordpp::ClientResult result) {
+        const auto requestGeneration = generation;
+        client->UpdateRichPresence(activity, [requestGeneration](discordpp::ClientResult result) {
+            if (generation != requestGeneration) return;
             if (result.Successful()) {
                 log(true, "CPRPC: presence accepted");
             } else {
@@ -80,6 +99,8 @@ bool update(RED4ext::CGameApplication*) {
                     std::to_string(static_cast<int>(result.Type())) +
                     "); periodic retry scheduled";
                 log(false, message.c_str());
+                // Keep the 15-second send floor; permit retry on the next sample.
+                refreshAt = Clock::time_point{};
             }
         });
     } catch (...) { log(false,"CPRPC: update failed"); nextUpdate = Clock::now() + std::chrono::seconds(60); }
@@ -108,7 +129,7 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(RED4ext::v1::PluginHandle h,
 RED4EXT_C_EXPORT void RED4EXT_CALL Query(RED4ext::v1::PluginInfo* info) {
     info->name = L"CPRPC";
     info->author = L"MISO";
-    info->version = RED4EXT_V1_SEMVER(0,1,0);
+    info->version = RED4EXT_V1_SEMVER(0,2,0);
     info->runtime = RED4EXT_V1_RUNTIME_VERSION_LATEST;
     info->sdk = RED4EXT_V1_SDK_VERSION_CURRENT;
 }
