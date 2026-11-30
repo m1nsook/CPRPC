@@ -1,7 +1,6 @@
 #include "game_state.hpp"
-#include <RED4ext/NativeTypes.hpp>
-#include <string_view>
 #include <RED4ext/RED4ext.hpp>
+#include <string_view>
 #include <RED4ext/GameEngine.hpp>
 #include <RED4ext/Scripting/Utils.hpp>
 #include <RED4ext/Scripting/CProperty.hpp>
