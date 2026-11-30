@@ -8,6 +8,10 @@ Target: Cyberpunk 2077 2.50, RED4ext 1.31.1+, Windows x64. No CET dependency. M1
 
 0.2.2 was confirmed in-game on Cyberpunk 2077 2.50: continuous player, mounted and driver detection and Discord updates. 0.3.0 adds experimental vehicle display names, combat, wanted level, district/subdistrict, level, Street Cred and life path, derived from the supplied game script signatures. The new readers require native and in-game verification; missing values are omitted. No CET or redscript dependency. See [verified script signatures](docs/game-api.md).
 
+## M1 Arc 1.1.0 (optional)
+
+CPRPC includes a data-only settings manifest for M1 Arc 1.1.0. The native plugin dynamically resolves the existing global RTTI API; no M1 Arc DLL or REDscript dependency is added. Without the matching framework or registered manifest, CPRPC uses immersive defaults. General, Appearance and Privacy tabs control the active presence. Changes are polled every two seconds; Discord sends remain limited to once every 15 seconds except clearing when disabled. M1 Arc's existing diagnostics viewer receives connection and failure messages. Minimal hides character and location details; Detailed includes all enabled character stats. District reader diagnostics are expanded but location is not yet confirmed. Custom text and dynamic artwork are future features.
+
 ## Build
 
 Portable tests (no third-party SDK required):

@@ -10,9 +10,13 @@ struct Snapshot {
     std::string district, vehicle, quest, lifePath;
     std::optional<int> level, streetCred, heat;
 };
+enum class Style { Immersive, Minimal, Detailed };
 struct Privacy {
     bool enabled = true, district = true, vehicle = true, quest = false;
     bool progression = true, heat = true, timer = true;
+    bool level = true, streetCred = true, lifePath = true, stars = true, projectLink = true;
+    Style style = Style::Immersive;
+    bool operator==(const Privacy&) const = default;
 };
 struct Presence {
     std::string details, state;

@@ -175,9 +175,13 @@ void readWorld(RED4ext::GameInstance* game, H& player, GameSample& out) {
         auto heat = scalar<std::uint32_t>(prevention.GetPtr(), "GetHeatStageAsInt", "Uint32", true);
         if (heat && *heat <= 5) out.snapshot.heat = static_cast<int>(*heat);
         H district, record, parent;
-        if (handleMethod(prevention.GetPtr(), "GetCurrentDistrict", "District", district, true) == Result::Present &&
-            handleMethod(district.GetPtr(), "GetDistrictRecord", "gamedataDistrict_Record", record, true) == Result::Present) {
+        const auto dr = handleMethod(prevention.GetPtr(), "GetCurrentDistrict", "District", district, true);
+        const auto rr = dr == Result::Present ? handleMethod(district.GetPtr(), "GetDistrictRecord", "gamedataDistrict_Record", record, true) : Result::Unavailable;
+        auto resultName = [](Result result) { return result == Result::Present ? "present" : result == Result::Empty ? "empty" : "unsupported"; };
+        out.diagnostic += std::string("; districtGetter=") + resultName(dr) + "; districtRecord=" + resultName(rr);
+        if (rr == Result::Present) {
             out.snapshot.district = textMethod(record.GetPtr(), "LocalizedName");
+            out.diagnostic += std::string("; districtText=") + (out.snapshot.district.empty() ? "empty-or-unsupported" : "present");
             if (handleMethod(record.GetPtr(), "ParentDistrict", "gamedataDistrict_Record", parent) == Result::Present) {
                 auto main = textMethod(parent.GetPtr(), "LocalizedName");
                 if (!main.empty() && main != out.snapshot.district)

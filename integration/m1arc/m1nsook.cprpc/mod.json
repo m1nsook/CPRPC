@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "id": "m1nsook.cprpc",
+  "name": "CPRPC",
+  "version": "0.4.0",
+  "author": "MISO",
+  "nexusProfile": "m1nsook",
+  "scope": "Miscellaneous",
+  "shortDesc": "Discord Rich Presence",
+  "description": "Customize how your adventures in Night City appear on Discord.",
+  "requires": {
+    "m1arc": "1.1.0"
+  },
+  "tabs": [
+    {
+      "id": "general",
+      "label": "General",
+      "icon": "gear"
+    },
+    {
+      "id": "appearance",
+      "label": "Appearance",
+      "icon": "sliders"
+    },
+    {
+      "id": "privacy",
+      "label": "Privacy",
+      "icon": "users"
+    }
+  ]
+}

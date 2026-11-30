@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(CPRPC VERSION 0.3.0 LANGUAGES CXX)
+project(CPRPC VERSION 0.4.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -76,7 +76,7 @@ if(CPRPC_BUILD_PLUGIN)
         GIT_TAG a34f0ad0a9e4f37cbe1fe001e4ff68c2949d0665)
     FetchContent_MakeAvailable(red4ext_sdk)
 
-    add_library(CPRPC SHARED src/plugin.cpp src/game_state.cpp)
+    add_library(CPRPC SHARED src/plugin.cpp src/game_state.cpp src/arc_settings.cpp)
     target_include_directories(CPRPC PRIVATE "${DISCORD_INCLUDE_DIR}")
     target_link_libraries(CPRPC PRIVATE cprpc_core RED4ext::SDK "${DISCORD_LIBRARY}")
     target_compile_definitions(CPRPC PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX RED4EXT_HEADER_ONLY CPRPC_APPLICATION_ID=${CPRPC_APPLICATION_ID}ULL)
@@ -91,8 +91,10 @@ if(CPRPC_BUILD_PLUGIN)
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${CPRPC_PACKAGE_DIR}/bin/x64"
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${DISCORD_RUNTIME}" "${CPRPC_PACKAGE_DIR}/bin/x64/discord_partner_sdk.dll"
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${DISCORD_NOTICES}" "${CPRPC_PACKAGE_DIR}/red4ext/plugins/CPRPC/Discord-License-Notices.txt"
+        COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/integration/m1arc/m1nsook.cprpc" "${CPRPC_PACKAGE_DIR}/red4ext/plugins/m1arc/mods/m1nsook.cprpc"
         VERBATIM)
     message(STATUS "CPRPC: native plugin enabled; output: ${CMAKE_BINARY_DIR}/package/<config>")
+    install(DIRECTORY integration/m1arc/m1nsook.cprpc DESTINATION red4ext/plugins/m1arc/mods)
     install(TARGETS CPRPC RUNTIME DESTINATION red4ext/plugins/CPRPC)
     install(FILES "${DISCORD_RUNTIME}" DESTINATION bin/x64)
     install(FILES "${DISCORD_NOTICES}" DESTINATION red4ext/plugins/CPRPC RENAME Discord-License-Notices.txt)

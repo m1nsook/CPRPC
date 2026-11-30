@@ -28,3 +28,5 @@
 - 0.2.2: RED4ext v1.31.1 StateSystem::Run erases any callback returning true. RunningState::OnUpdate ignores the aggregate result; the CPRPC update callback must return false on every path to remain registered. Enter/exit still return true. Added 30-second heartbeat with sample/request counts and read-only IsPlayerDriver probe. Source: https://github.com/WopsS/RED4ext/blob/v1.31.1/src/dll/Systems/StateSystem.cpp . Native retest pending.
 
 - 0.3.0: confirm 0.2.2 baseline; implement multiple read-only getters from supplied vanilla and modded script definition tables. See game-api.md. Preserve default application ID, SDK and update callback; full game caches are not committed.
+
+- 0.4.0: M1 Arc 1.1.0 exact version integration using checked native global functions, data-only tabs and conditional rows, immersive/minimal/detailed formatting, privacy switches, stars/text, immediate disable and diagnostics. District getter/record/name stage diagnostics; actual district repair pending. No new dependencies. Existing Discord ID default unchanged.
