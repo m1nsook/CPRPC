@@ -2,15 +2,33 @@
 
 Native Discord Rich Presence for Cyberpunk 2077.
 
-Target: Cyberpunk 2077 2.50, RED4ext 1.31.1+, Windows x64.  M1 Arc integration is planned and will be optional.
+Version 1.0.0 · Cyberpunk 2077 2.50 · Windows x64
+
+## Requirements
+
+- Cyberpunk 2077 2.50
+- RED4ext 1.31.1+
+- M1 Arc 1.1.0 (optional, for in-game configuration)
+
+## Features
+
+- Live district and subdistrict, vehicle, combat and NCPD/MaxTac pursuit activity.
+- Radio stations and current tracks, including Radioport and custom radio stations.
+- Character level, Street Cred and life path.
+- Tracked quest titles (opt-in to avoid spoilers).
+- Immersive, Minimal and Detailed styles; session timer and privacy settings.
+
+## Installation
+
+Download the release ZIP from [Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/40154) or GitHub Releases when available. With the game closed, extract the game-relative folders into the Cyberpunk 2077 installation directory.
 
 ## Development status
 
-0.2.2 was confirmed in-game on Cyberpunk 2077 2.50: continuous player, mounted and driver detection and Discord updates. 0.3.0 added vehicle display names, combat, wanted level, district/subdistrict, level, Street Cred and life path, derived from the supplied game script signatures. The new readers require native and in-game verification; missing values are omitted.  See [verified script signatures](docs/game-api.md).
+Gameplay readers and M1 Arc integration have been tested during 0.5.x development. Missing values are omitted. The final 1.0.0 package still needs a clean native build and smoke test. See [verified script signatures](docs/game-api.md).
 
 ## M1 Arc 1.1.0 (optional)
 
-CPRPC includes a data-only settings manifest for M1 Arc 1.1.0. The native plugin dynamically resolves the existing global RTTI API. Without the matching framework or registered manifest, CPRPC uses immersive defaults. General, Appearance and Privacy tabs control the active presence. Changes are polled every two seconds; Discord sends remain limited to once every 15 seconds except clearing when disabled. M1 Arc's existing diagnostics viewer receives connection and failure messages. Minimal hides character and location details; Detailed includes all enabled character stats. 0.5.0 adds district resolution fallbacks, vehicle radio and Radioport station/track detection, and opt-in tracked quest titles. Vehicle radio, Radioport, station and track names confirmed in 0.5.0. 0.5.1 adds verified district enum fallback and quest chain/title diagnostics; these fixes require game testing.
+CPRPC includes a data-only settings manifest for M1 Arc 1.1.0. The native plugin dynamically resolves the existing global RTTI API. Without the matching framework or registered manifest, CPRPC uses immersive defaults. General, Appearance and Privacy tabs control the active presence. Changes are polled every two seconds; Discord sends remain limited to once every 15 seconds except clearing when disabled. M1 Arc's existing diagnostics viewer receives connection and failure messages. Minimal hides character and location details; Detailed includes all enabled character stats. Quest titles are off by default to avoid spoilers.
 
 ## Build
 
@@ -50,4 +68,3 @@ No token or client secret is needed for local Rich Presence. Do not commit the S
 
 See [development notes](docs/development.md).
 
-0.5.2: resolve tracked journal titles through the game's String localization API. 0.5.1 confirmed district/subdistrict detection, journal traversal, and settings; tracked quest titles have now been confirmed in-game.
