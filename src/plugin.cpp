@@ -16,6 +16,7 @@ Clock::time_point nextUpdate{}, nextPublish{}, refreshAt{};
 std::optional<cprpc::Presence> lastSent;
 std::string lastDiagnostic;
 unsigned generation = 0;
+unsigned requestNumber = 0;
 std::uint64_t startMs = 0;
 
 void log(bool success, const char* message) {
@@ -43,7 +44,7 @@ bool enter(RED4ext::CGameApplication*) {
         lastSent.reset();
         lastDiagnostic.clear();
         ++generation;
-        log(true,"CPRPC: local Discord client initialized");
+        log(true, ("CPRPC: local Discord client initialized; application_id=" + std::to_string(CPRPC_APPLICATION_ID)).c_str());
     } catch (...) { client.reset(); log(false,"CPRPC: initialization failed"); }
     return true;
 }
@@ -90,12 +91,16 @@ bool update(RED4ext::CGameApplication*) {
         button.SetUrl("https://github.com/m1nsook/CPRPC");
         activity.AddButton(button);
         const auto requestGeneration = generation;
-        client->UpdateRichPresence(activity, [requestGeneration](discordpp::ClientResult result) {
+        const auto request = ++requestNumber;
+        const auto sentAt = Clock::now();
+        log(true, ("CPRPC: submitting presence #" + std::to_string(request) + " details=" + presence->details).c_str());
+        client->UpdateRichPresence(activity, [requestGeneration, request, sentAt](discordpp::ClientResult result) {
             if (generation != requestGeneration) return;
             if (result.Successful()) {
-                log(true, "CPRPC: presence accepted");
+                const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - sentAt).count();
+                log(true, ("CPRPC: presence accepted #" + std::to_string(request) + " after " + std::to_string(elapsed) + "ms").c_str());
             } else {
-                const auto message = "CPRPC: update failed (SDK error type " +
+                const auto message = "CPRPC: update failed #" + std::to_string(request) + " (SDK error type " +
                     std::to_string(static_cast<int>(result.Type())) +
                     "); periodic retry scheduled";
                 log(false, message.c_str());
@@ -129,7 +134,7 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(RED4ext::v1::PluginHandle h,
 RED4EXT_C_EXPORT void RED4EXT_CALL Query(RED4ext::v1::PluginInfo* info) {
     info->name = L"CPRPC";
     info->author = L"MISO";
-    info->version = RED4EXT_V1_SEMVER(0,2,0);
+    info->version = RED4EXT_V1_SEMVER(0,2,1);
     info->runtime = RED4EXT_V1_RUNTIME_VERSION_LATEST;
     info->sdk = RED4EXT_V1_SDK_VERSION_CURRENT;
 }
