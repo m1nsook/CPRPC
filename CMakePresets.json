@@ -18,8 +18,7 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CPRPC_BUILD_PLUGIN": "ON",
-        "BUILD_TESTING": "ON",
-        "DISCORD_SDK_ROOT": "${sourceDir}/vendor/discord_social_sdk"
+        "BUILD_TESTING": "ON"
       }
     }
   ],

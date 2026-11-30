@@ -3,7 +3,13 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
-$Sdk = Join-Path $Root 'vendor/discord_social_sdk'
+$Sdk = $null
+$Required = @('include/discordpp.h','include/cdiscord.h','lib/release/discord_partner_sdk.lib','bin/release/discord_partner_sdk.dll','License-Notices.txt')
+foreach ($Candidate in @((Join-Path $Root 'vendor'), (Join-Path $Root 'vendor/discord_social_sdk'))) {
+    $Missing = @($Required | Where-Object { -not (Test-Path -LiteralPath (Join-Path $Candidate $_) -PathType Leaf) })
+    if ($Missing.Count -eq 0) { $Sdk = $Candidate; break }
+}
+if (-not $Sdk) { throw 'No complete Discord SDK found in vendor/ or vendor/discord_social_sdk/. Check include, lib/release, bin/release and License-Notices.txt.' }
 $Build = Join-Path $Root 'build-native'
 $Stage = Join-Path $Root 'out/CPRPC'
 $Zip = Join-Path $Root 'out/CPRPC-dev.zip'
