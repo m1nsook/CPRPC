@@ -1,4 +1,6 @@
 #include "game_state.hpp"
+#include <RED4ext/NativeTypes.hpp>
+#include <string_view>
 #include <RED4ext/RED4ext.hpp>
 #include <RED4ext/GameEngine.hpp>
 #include <RED4ext/Scripting/Utils.hpp>
@@ -294,6 +296,59 @@ std::string signature(RED4ext::CBaseFunction* fn) {
     }
     return result + ")->" + typeName(fn->returnType ? fn->returnType->type : nullptr);
 }
+// JournalQuest.GetTitle returns a String, which may contain a LocKey# token.
+// String localization and CName localization use different representations.
+std::string localizedString(RED4ext::IScriptable* ctx, const RED4ext::CString& raw,
+                            std::string& diagnostic) {
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    auto* fn = rtti ? rtti->GetFunction(RED4ext::CName("GetLocalizedText")) : nullptr;
+    if (!fn || !fn->flags.isNative || !fn->flags.isStatic ||
+        fn->params.Size() != 1 || !fn->params[0] || !fn->params[0]->type ||
+        !fn->returnType || !named(fn->returnType->type, "String", sizeof(RED4ext::CString))) {
+        diagnostic += "; questStringResolver=unavailable"; return {};
+    }
+    auto* argType = fn->params[0]->type;
+    if (argType->GetType() != RED4ext::rtti::ERTTIType::ScriptReference ||
+        argType->GetSize() != sizeof(RED4ext::ScriptRef<RED4ext::CString>)) {
+        diagnostic += "; questStringResolver=unsupported-reference"; return {};
+    }
+    auto* inner = static_cast<RED4ext::CRTTIScriptReferenceType*>(argType)->innerType;
+    if (!named(inner, "String", sizeof(RED4ext::CString)) || fn->params[0]->flags.isOut) {
+        diagnostic += "; questStringResolver=unsupported-inner"; return {};
+    }
+    // Non-owning reference to a local CString; keep both alive for the synchronous call.
+    RED4ext::CString input(raw), output;
+    RED4ext::ScriptRef<RED4ext::CString> ref{};
+    ref.innerType = inner;
+    ref.ref = &input;
+    ref.hash = argType->GetName();
+    RED4ext::StackArgs_t args;
+    args.emplace_back(argType, &ref);
+    if (!RED4ext::ExecuteFunction(static_cast<void*>(ctx), fn, &output, args)) {
+        diagnostic += "; questStringResolver=call-failed"; return {};
+    }
+    auto text = cleanText(output);
+    if (text == std::string(raw.c_str(), raw.Length())) text.clear();
+    diagnostic += std::string("; questStringResolver=") + (text.empty() ? "unresolved" : "resolved");
+    return text;
+}
+std::string questTitle(RED4ext::IScriptable* ctx, const RED4ext::CString& raw,
+                       std::string& diagnostic) {
+    auto text = cleanText(raw);
+    if (!text.empty()) { diagnostic += "; questTitleSource=plain"; return text; }
+    if (!raw.Length() || raw.Length() > 512 || !raw.c_str()) return {};
+    const std::string_view key(raw.c_str(), raw.Length());
+    diagnostic += std::string("; questTitleKind=") +
+        (key.starts_with("LocKey#") ? "primary-key" : key.starts_with("LocKey:") ? "loc-key" :
+         key.starts_with("UI-") ? "ui-key" : "other") +
+        "; questTitleBytes=" + std::to_string(raw.Length());
+    text = localizedString(ctx, raw, diagnostic);
+    if (!text.empty()) { diagnostic += "; questTitleSource=string"; return text; }
+    // Retain the existing CName resolver for secondary keys.
+    text = resolveText(ctx, raw);
+    if (!text.empty()) diagnostic += "; questTitleSource=cname";
+    return text;
+}
 void readQuest(RED4ext::GameInstance* game, GameSample& out) {
     auto* rtti = RED4ext::CRTTISystem::Get();
     auto* cls = rtti ? rtti->GetClass(RED4ext::CName("gameJournalManager")) : nullptr;
@@ -329,7 +384,7 @@ void readQuest(RED4ext::GameInstance* game, GameSample& out) {
             if (!RED4ext::ExecuteFunction(static_cast<void*>(current), title, &result, args)) {
                 reason = "title-call-failed"; break;
             }
-            out.snapshot.quest = resolveText(current, result);
+            out.snapshot.quest = questTitle(current, result, out.diagnostic);
             reason = out.snapshot.quest.empty() ?
                 (result.Length() ? "title-localization-failed" : "title-empty") : "present";
             break;

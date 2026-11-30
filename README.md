@@ -49,3 +49,5 @@ The supplied Windows x64 release SDK layout matches the build paths. The archive
 No token or client secret is needed for local Rich Presence. Do not commit the SDK archive or credentials. The install tree places the official SDK runtime next to the game executable; SDK redistribution terms and loader behavior must be checked before release.
 
 See [development notes](docs/development.md).
+
+0.5.2: resolve tracked journal titles through the game's String localization API. 0.5.1 confirmed district/subdistrict detection, journal traversal, and settings; title localization still requires runtime confirmation.
