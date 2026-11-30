@@ -8,7 +8,7 @@ int main() {
  s.level=60; s.streetCred=50; s.lifePath="Corpo"; s.quest="Spoiler";
  Privacy p;
  auto r=format(s,p,123);
- check(r && r->details=="Cruising through Night City" && r->state=="Caliburn · Watson", "immersive driving");
+ check(r && r->details=="Cruising through Watson" && r->state=="Caliburn", "immersive driving");
  check(r->startMs==123,"timer");
  s.phase=Phase::InWorld;
  check(format(s,p,123)->state=="Corpo · Level 60","immersive character");
@@ -30,5 +30,15 @@ int main() {
  check(format(s,p,123)->state.size()==127,"utf8 boundary");
  p.vehicle=false; p.district=false; p.timer=false;
  check(format(s,p,123)->state.empty() && format(s,p,123)->startMs==0,"visibility");
+ p=Privacy{}; s.phase=Phase::Driving; s.vehicle="Caliburn"; s.radio="98.7 Body Heat Radio"; s.track="Night City";
+ check(format(s,p,123)->state=="Caliburn · 98.7 Body Heat Radio · Night City","vehicle radio");
+ p.track=false; check(format(s,p,123)->state=="Caliburn · 98.7 Body Heat Radio","track privacy");
+ p.radio=false; check(format(s,p,123)->state=="Caliburn","radio privacy");
+ s.phase=Phase::InWorld; p.quest=true;
+ check(format(s,p,123)->state=="Spoiler","quest opt in");
+ p.quest=false; check(format(s,p,123)->state=="Corpo · Level 60","quest privacy");
+ s.phase=Phase::Pursuit; p.radio=true; p.quest=true;
+ check(format(s,p,123)->state=="★★★★★ · Watson","pursuit priority");
+ s.phase=Phase::NoPlayer; check(format(s,p,123)->state.empty(),"no stale radio or quest");
  p.enabled=false; check(!format(s,p,123),"disabled");
 }

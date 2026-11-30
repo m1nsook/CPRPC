@@ -72,6 +72,13 @@ ArcSettings readArcSettings() {
     boolean("lifePath", out.privacy.lifePath);
     boolean("heat", out.privacy.heat);
     boolean("projectLink", out.privacy.projectLink);
+    // New settings default safely until the manifest is refreshed.
+    const auto q = json(ctx, get, "quest");
+    out.privacy.quest = q == "true";
+    const auto radio = json(ctx, get, "radio");
+    out.privacy.radio = radio != "false";
+    const auto track = json(ctx, get, "track");
+    out.privacy.track = track != "false";
     const auto style = json(ctx, get, "style");
     if (style == "\"Minimal\"") out.privacy.style = Style::Minimal;
     else if (style == "\"Detailed\"") out.privacy.style = Style::Detailed;

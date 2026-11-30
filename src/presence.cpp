@@ -42,8 +42,8 @@ std::optional<Presence> format(const Snapshot& s, const Privacy& p, std::uint64_
     case Phase::Menu: out.details = "Main menu"; return out;
     case Phase::Loading: out.details = "Loading Night City"; return out;
     case Phase::Unknown: out.details = "Playing Cyberpunk 2077"; return out;
-    case Phase::Mounted: out.details = "Traveling through Night City"; break;
-    case Phase::Driving: out.details = "Cruising through Night City"; break;
+    case Phase::Mounted: out.details = "Traveling through " + (location.empty() || minimal ? std::string("Night City") : location); break;
+    case Phase::Driving: out.details = "Cruising through " + (location.empty() || minimal ? std::string("Night City") : location); break;
     case Phase::Combat: out.details = "Engaged in combat"; break;
     case Phase::Pursuit: out.details = heat == 5 ? "Surviving MaxTac" : "Wanted by NCPD"; break;
     default: out.details = location.empty() || minimal ? "Exploring Night City" : "Exploring " + location; break;
@@ -53,14 +53,21 @@ std::optional<Presence> format(const Snapshot& s, const Privacy& p, std::uint64_
     } else {
         if (pursuit) append(out.state, wanted(heat, p.stars));
         if (traveling) append(out.state, vehicle);
-        if (!exploring) append(out.state, location);
-        if (p.progression && (exploring || detailed)) {
+        if (!exploring && !traveling) append(out.state, location);
+        const bool listening = p.radio && (!s.radio.empty() || (p.track && !s.track.empty()));
+        if (!pursuit && s.phase != Phase::Combat && listening) {
+            if (!s.radio.empty()) append(out.state, s.radio);
+            if (p.track && s.track != s.radio) append(out.state, s.track);
+        }
+        const bool questShown = p.quest && !s.quest.empty() && (exploring || detailed);
+        if (questShown && !pursuit && s.phase != Phase::Combat) append(out.state, s.quest);
+        if (p.progression && (detailed || (exploring && !listening && !questShown))) {
             if (p.lifePath) append(out.state, s.lifePath);
             if (p.level && s.level && *s.level > 0) append(out.state, "Level " + std::to_string(*s.level));
             if (detailed && p.streetCred && s.streetCred && *s.streetCred >= 0)
                 append(out.state, "Street Cred " + std::to_string(*s.streetCred));
         }
-        if (p.quest && detailed) append(out.state, s.quest);
+
     }
     out.details = bounded(std::move(out.details));
     out.state = bounded(std::move(out.state));

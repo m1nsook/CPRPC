@@ -24,3 +24,10 @@ The vanilla and modded REDS v14 bundles supplied by the tester were inspected lo
 Names in this table are script aliases. Native RTTI names are mapped via the pinned RED4ext SDK. Live signature checks are still required and missing values are omitted. Progression enum values Level=14 and StreetCred=17; heat stages 0..5. The 0.2.2 log confirmed player/mounted/driver sampling and four successful Discord requests (22–151ms). 0.3.0 adds the above probes; Windows native compilation and in-game verification are pending.
 
 The address JSON is not used for hardcoded offsets. The 16-byte .ts cache is not a script source. Quest, radio, photo mode and detailed menus remain unimplemented; their APIs need further verification.
+
+## 0.5.0 signatures verified in vanilla and modded REDS v14
+
+- VehicleObject.IsRadioReceiverActive(): Bool; GetRadioReceiverStationName(), GetRadioReceiverTrackName(): CName (native).
+- PlayerPuppet.GetPocketRadio(): ref<PocketRadio>; PocketRadio.IsActive(): Bool, GetStationName(), GetTrackName(): CName (scripted).
+- JournalManager.GetTrackedEntry(): wref<JournalEntry>; GetParentEntry(wref<JournalEntry>): wref<JournalEntry>; JournalQuest.GetTitle(ref<IJournalManager>): String (native).
+- PreventionSystem.m_districtManager: ref<DistrictManager>; DistrictManager.GetCurrentDistrict(): wref<District>; District.m_districtRecord: ref<District_Record>. Read only with RTTI checks. District localization remains a runtime test.
