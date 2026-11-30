@@ -89,12 +89,15 @@ GameSample readGame() {
     const auto combat = boolMethod(p, "IsInCombat");
     H mounted;
     const auto vehicle = handleMethod(p, "GetMountedVehicle", "vehicleBaseObject", mounted, true);
+    const auto driver = vehicle == Result::Present ? boolMethod(mounted.GetPtr(), "IsPlayerDriver") : std::optional<bool>{};
     out.diagnostic = std::string("player attached; combat=") +
         (combat ? (*combat ? "yes" : "no") : "unavailable") +
         "; mounted=" + (vehicle == Result::Present ? "yes" :
-            vehicle == Result::Empty ? "no" : "unavailable");
+            vehicle == Result::Empty ? "no" : "unavailable") +
+        "; driver=" + (driver ? (*driver ? "yes" : "no") : "unavailable");
     // Mounted is not necessarily driving (passengers are also mounted).
     if (combat && *combat) out.snapshot.phase = Phase::Combat;
+    else if (driver && *driver) out.snapshot.phase = Phase::Driving;
     else if (vehicle == Result::Present) out.snapshot.phase = Phase::Mounted;
     else out.snapshot.phase = Phase::InWorld;
     return out;

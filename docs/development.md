@@ -24,3 +24,5 @@
 - https://discord.com/developers/docs/social-sdk/classdiscordpp_1_1Client.html
 
 - 0.2.1: Correct player lookup to cpPlayerSystem.GetLocalPlayerMainGameObject (reference: CP2077 Kineticle Native protection.hpp). Validate handle inner type and PlayerPuppet. Allow the known mounted getter with checked signature. Log effective application ID, outbound request and callback latency. No change to default Discord application ownership. Native verification pending.
+
+- 0.2.2: RED4ext v1.31.1 StateSystem::Run erases any callback returning true. RunningState::OnUpdate ignores the aggregate result; the CPRPC update callback must return false on every path to remain registered. Enter/exit still return true. Added 30-second heartbeat with sample/request counts and read-only IsPlayerDriver probe. Source: https://github.com/WopsS/RED4ext/blob/v1.31.1/src/dll/Systems/StateSystem.cpp . Native retest pending.
