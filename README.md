@@ -44,7 +44,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1
 
 The script compiles the plugin, runs tests and packages a local development ZIP at `out/CPRPC-dev.zip`. The public CPRPC application ID is configured automatically. For a different application, configure CMake manually with `-DCPRPC_APPLICATION_ID=YOUR_PUBLIC_ID`.
 
-The supplied Windows x64 release SDK layout matches the build paths. The archive is not included in this repository. A CPRPC project link button is enabled. To use artwork, register assets named `night_city` and `cprpc` in the Discord application, then add `-Artwork` to the PowerShell build command. Without registered assets, leave this option off.
+The supplied Windows x64 release SDK layout matches the build paths. The archive is not included in this repository. The optional Discord activity button links to [CPRPC on Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/40154). The M1 Arc header has its own Nexus Mods project link. To use artwork, register assets named `night_city` and `cprpc` in the Discord application, then add `-Artwork` to the PowerShell build command. Without registered assets, leave this option off.
 
 No token or client secret is needed for local Rich Presence. Do not commit the SDK archive or credentials. The install tree places the official SDK runtime next to the game executable; SDK redistribution terms and loader behavior must be checked before release.
 

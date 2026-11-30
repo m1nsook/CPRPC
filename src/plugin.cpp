@@ -130,8 +130,8 @@ bool update(RED4ext::CGameApplication*) {
 #endif
         if (arc.privacy.projectLink) {
             discordpp::ActivityButton button;
-            button.SetLabel("CPRPC");
-            button.SetUrl("https://github.com/m1nsook/CPRPC");
+            button.SetLabel("Get CPRPC");
+            button.SetUrl("https://www.nexusmods.com/cyberpunk2077/mods/40154");
             activity.AddButton(button);
         }
         const auto requestGeneration = generation;
