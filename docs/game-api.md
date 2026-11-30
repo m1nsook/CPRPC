@@ -31,3 +31,7 @@ The address JSON is not used for hardcoded offsets. The 16-byte .ts cache is not
 - PlayerPuppet.GetPocketRadio(): ref<PocketRadio>; PocketRadio.IsActive(): Bool, GetStationName(), GetTrackName(): CName (scripted).
 - JournalManager.GetTrackedEntry(): wref<JournalEntry>; GetParentEntry(wref<JournalEntry>): wref<JournalEntry>; JournalQuest.GetTitle(ref<IJournalManager>): String (native).
 - PreventionSystem.m_districtManager: ref<DistrictManager>; DistrictManager.GetCurrentDistrict(): wref<District>; District.m_districtRecord: ref<District_Record>. Read only with RTTI checks. District localization remains a runtime test.
+
+### 0.5.2 quest title localization
+
+Vanilla REDS v14 declares global native `GetLocalizedText(textKey: script_ref<String>) -> String`, separate from `GetLocalizedTextByKey(hashKey: CName) -> String`. Use the SDK ScriptRef layout with inner RTTI, local value pointer and reference type name; the layout is also demonstrated by CyberEngineTweaks src/scripting/Scripting.cpp (reference implementation only). No new runtime library is linked. The 0.5.1 log confirms that journal traversal reaches JournalQuest and only localization fails.

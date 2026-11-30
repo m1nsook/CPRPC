@@ -34,3 +34,5 @@
 - 0.5.0: read-only district manager/record fallback, localization, vehicle radio and Radioport station/track, journal parent traversal and tracked quest title (opt-in). No dynamic artwork changes. Native verification pending.
 
 - 0.5.1: confirmed radio station and track for both sources, M1 Arc connection, pursuit and vehicle. District record present but name empty or unsupported; use verified gamedataDistrict enum, prefer localized names and strong parent getter. Quest reader now distinguishes every stage (manager, tracked entry, chain, signature, title invocation, localization). Accept known manager handle types and resolve localization keys. Log actual quest/district settings; no quest title in diagnostic chain. Runtime verification pending.
+
+- 0.5.2: log confirmed quest=on and objective > phase > quest traversal, followed by title-localization-failed. Add native GetLocalizedText(script_ref<String>) using a checked non-owning SDK ScriptRef, retain CName fallback, log resolver outcome and key kind without dumping raw keys. District and radio unchanged. Native build and runtime testing pending.
