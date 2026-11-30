@@ -6,7 +6,7 @@ Target: Cyberpunk 2077 2.50, RED4ext 1.31.1+, Windows x64. No CET dependency. M1
 
 ## Development status
 
-0.1.0 was confirmed working in Cyberpunk 2077 2.50 with RED4ext 1.31.1: Discord activity, session timer and plugin unload. 0.2.x adds experimental read-only game-state probes (player attachment, native combat and mounted-vehicle queries), change-driven updates and diagnostics. 0.2.2 fixes the continuous update callback and adds heartbeat diagnostics. The probes require in-game verification. District, wanted level, progression, vehicle names and quest data are not yet wired. No CET or redscript dependency.
+0.2.2 was confirmed in-game on Cyberpunk 2077 2.50: continuous player, mounted and driver detection and Discord updates. 0.3.0 adds experimental vehicle display names, combat, wanted level, district/subdistrict, level, Street Cred and life path, derived from the supplied game script signatures. The new readers require native and in-game verification; missing values are omitted. No CET or redscript dependency. See [verified script signatures](docs/game-api.md).
 
 ## Build
 

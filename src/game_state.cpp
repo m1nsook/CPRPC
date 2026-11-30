@@ -15,7 +15,7 @@ enum class Result { Unavailable, Empty, Present };
 RED4ext::CBaseFunction* method(RED4ext::IScriptable* instance, const char* name, bool allowScript = false) {
     auto* type = instance ? instance->GetType() : nullptr;
     auto* fn = type ? type->GetFunction(RED4ext::CName(name)) : nullptr;
-    // Native-only by default; only the known mounted-vehicle getter permits script execution.
+    // Native-only by default; opt in for explicitly verified read-only script getters.
     if (!fn || (!fn->flags.isNative && !allowScript) || fn->flags.isStatic ||
         fn->params.Size() != 0 || !fn->returnType || !fn->returnType->type)
         return nullptr;
@@ -50,13 +50,165 @@ Result handleMethod(RED4ext::IScriptable* instance, const char* name, const char
     auto* actual = out.GetPtr()->GetType();
     return actual && actual->IsA(expected) ? Result::Present : Result::Unavailable;
 }
-std::optional<bool> boolMethod(RED4ext::IScriptable* instance, const char* name) {
-    auto* fn = method(instance, name);
+std::optional<bool> boolMethod(RED4ext::IScriptable* instance, const char* name, bool allowScript = false) {
+    auto* fn = method(instance, name, allowScript);
     if (!fn || fn->returnType->type->GetName() != RED4ext::CName("Bool") ||
         fn->returnType->type->GetSize() != sizeof(bool)) return {};
     bool value = false;
     if (!RED4ext::ExecuteFunction(static_cast<void*>(instance), fn, &value)) return {};
     return value;
+}
+// Signatures below are checked against both game 2.50 REDS v14 bundles.
+// Only explicitly selected read-only script methods may execute.
+using R = RED4ext::rtti::IType;
+bool named(R* type, const char* name, size_t size) {
+    return type && type->GetName() == RED4ext::CName(name) && type->GetSize() == size;
+}
+bool objectIs(RED4ext::IScriptable* obj, const char* name) {
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    auto* cls = rtti ? rtti->GetClass(RED4ext::CName(name)) : nullptr;
+    return cls && obj && obj->GetType() && obj->GetType()->IsA(cls);
+}
+bool strongType(R* type, const char* inner) {
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    auto* cls = rtti ? rtti->GetClass(RED4ext::CName(inner)) : nullptr;
+    return cls && type && type->GetType() == RED4ext::rtti::ERTTIType::Handle &&
+        type->GetSize() == sizeof(H) &&
+        static_cast<RED4ext::CRTTIHandleType*>(type)->GetInnerType() == cls;
+}
+RED4ext::CBaseFunction* oneArg(RED4ext::IScriptable* obj, const char* name, bool script) {
+    auto* cls = obj ? obj->GetType() : nullptr;
+    auto* fn = cls ? cls->GetFunction(RED4ext::CName(name)) : nullptr;
+    if (!fn || fn->flags.isStatic || (!script && !fn->flags.isNative) ||
+        fn->params.Size() != 1 || !fn->params[0] || !fn->params[0]->type ||
+        fn->params[0]->flags.isOut || !fn->returnType || !fn->returnType->type) return nullptr;
+    return fn;
+}
+template<class T>
+std::optional<T> scalar(RED4ext::IScriptable* obj, const char* name, const char* type, bool script = false) {
+    auto* fn = method(obj, name, script);
+    if (!fn || !named(fn->returnType->type, type, sizeof(T))) return {};
+    T value{};
+    if (!RED4ext::ExecuteFunction(static_cast<void*>(obj), fn, &value)) return {};
+    return value;
+}
+std::string cleanText(const RED4ext::CString& value) {
+    if (!value.Length() || value.Length() > 512 || !value.c_str()) return {};
+    std::string text(value.c_str(), value.Length());
+    if (text.starts_with("LocKey#") || text.starts_with("LocKey:") ||
+        text.starts_with("UI-") || text == "None") return {};
+    for (unsigned char ch : text) if (ch < 32 || ch == 127) return {};
+    return text;
+}
+std::string textMethod(RED4ext::IScriptable* obj, const char* name) {
+    auto value = scalar<RED4ext::CString>(obj, name, "String");
+    return value ? cleanText(*value) : std::string{};
+}
+H namedSystem(RED4ext::IScriptable* container, const char* name) {
+    H out;
+    auto* fn = oneArg(container, "Get", false);
+    if (!fn || !named(fn->params[0]->type, "CName", sizeof(RED4ext::CName)) ||
+        !strongType(fn->returnType->type, "gameScriptableSystem")) return {};
+    RED4ext::CName arg(name);
+    RED4ext::StackArgs_t args;
+    args.emplace_back(fn->params[0]->type, &arg);
+    if (!RED4ext::ExecuteFunction(static_cast<void*>(container), fn, &out, args) ||
+        !objectIs(out.GetPtr(), name)) return {};
+    return out;
+}
+H development(RED4ext::IScriptable* system, H& player) {
+    H out;
+    auto* fn = oneArg(system, "GetDevelopmentData", true);
+    if (!fn || !strongType(fn->params[0]->type, "gameObject") ||
+        !strongType(fn->returnType->type, "PlayerDevelopmentData")) return {};
+    RED4ext::StackArgs_t args;
+    args.emplace_back(fn->params[0]->type, &player);
+    if (!RED4ext::ExecuteFunction(static_cast<void*>(system), fn, &out, args) ||
+        !objectIs(out.GetPtr(), "PlayerDevelopmentData")) return {};
+    return out;
+}
+std::optional<int> proficiency(RED4ext::IScriptable* data, std::int32_t kind) {
+    auto* fn = oneArg(data, "GetProficiencyLevel", true);
+    if (!fn || !named(fn->params[0]->type, "gamedataProficiencyType", sizeof(kind)) ||
+        fn->params[0]->type->GetType() != RED4ext::rtti::ERTTIType::Enum ||
+        !named(fn->returnType->type, "Int32", sizeof(std::int32_t))) return {};
+    std::int32_t value = -1;
+    RED4ext::StackArgs_t args;
+    args.emplace_back(fn->params[0]->type, &kind);
+    if (!RED4ext::ExecuteFunction(static_cast<void*>(data), fn, &value, args) ||
+        value < 0 || value > 10000) return {};
+    return static_cast<int>(value);
+}
+std::string vehicleName(RED4ext::IScriptable* vehicle) {
+    // The vehicle record carries a localization key. Prefer resolving it rather
+    // than emitting the internal key or a generic entity display name.
+    H record;
+    if (handleMethod(vehicle, "GetRecord", "gamedataVehicle_Record", record) == Result::Present) {
+        auto key = scalar<RED4ext::CName>(record.GetPtr(), "DisplayName", "CName");
+        auto* rtti = RED4ext::CRTTISystem::Get();
+        auto* fn = rtti ? rtti->GetFunction(RED4ext::CName("GetLocalizedTextByKey")) : nullptr;
+        if (key && !key->IsNone() && fn && fn->flags.isNative && fn->flags.isStatic &&
+            fn->params.Size() == 1 && fn->params[0] &&
+            named(fn->params[0]->type, "CName", sizeof(RED4ext::CName)) &&
+            fn->returnType && named(fn->returnType->type, "String", sizeof(RED4ext::CString))) {
+            RED4ext::CString value;
+            RED4ext::StackArgs_t args;
+            args.emplace_back(fn->params[0]->type, &*key);
+            if (RED4ext::ExecuteFunction(static_cast<void*>(vehicle), fn, &value, args)) {
+                auto text = cleanText(value);
+                if (!text.empty()) return text;
+            }
+        }
+    }
+    return textMethod(vehicle, "GetDisplayName");
+}
+void readWorld(RED4ext::GameInstance* game, H& player, GameSample& out) {
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    auto* cls = rtti ? rtti->GetClass(RED4ext::CName("gameScriptableSystemsContainer")) : nullptr;
+    auto* container = cls ? game->GetSystem(cls) : nullptr;
+    if (!objectIs(container, "gameScriptableSystemsContainer")) {
+        out.diagnostic += "; scriptable systems unavailable";
+        return;
+    }
+    auto prevention = namedSystem(container, "PreventionSystem");
+    if (prevention.GetPtr()) {
+        auto heat = scalar<std::uint32_t>(prevention.GetPtr(), "GetHeatStageAsInt", "Uint32", true);
+        if (heat && *heat <= 5) out.snapshot.heat = static_cast<int>(*heat);
+        H district, record, parent;
+        if (handleMethod(prevention.GetPtr(), "GetCurrentDistrict", "District", district, true) == Result::Present &&
+            handleMethod(district.GetPtr(), "GetDistrictRecord", "gamedataDistrict_Record", record, true) == Result::Present) {
+            out.snapshot.district = textMethod(record.GetPtr(), "LocalizedName");
+            if (handleMethod(record.GetPtr(), "ParentDistrict", "gamedataDistrict_Record", parent) == Result::Present) {
+                auto main = textMethod(parent.GetPtr(), "LocalizedName");
+                if (!main.empty() && main != out.snapshot.district)
+                    out.snapshot.district = out.snapshot.district.empty() ? main : main + " / " + out.snapshot.district;
+            }
+        }
+    }
+    auto progression = namedSystem(container, "PlayerDevelopmentSystem");
+    if (progression.GetPtr()) {
+        auto data = development(progression.GetPtr(), player);
+        if (data.GetPtr()) {
+            // Verified values in vanilla and SDK enum: Level=14, StreetCred=17.
+            out.snapshot.level = proficiency(data.GetPtr(), 14);
+            out.snapshot.streetCred = proficiency(data.GetPtr(), 17);
+            auto life = scalar<std::int32_t>(data.GetPtr(), "GetLifePath", "gamedataLifePath", true);
+            if (life) {
+                switch (*life) {
+                    case 0: out.snapshot.lifePath = "Corpo"; break;
+                    case 1: out.snapshot.lifePath = "Nomad"; break;
+                    case 2: out.snapshot.lifePath = "Streetkid"; break;
+                }
+            }
+        }
+    }
+    out.diagnostic += std::string("; prevention=") + (prevention.GetPtr() ? "yes" : "unavailable") +
+        "; progression=" + (progression.GetPtr() ? "yes" : "unavailable") +
+        "; heat=" + (out.snapshot.heat ? std::to_string(*out.snapshot.heat) : "unavailable") +
+        "; district=" + (out.snapshot.district.empty() ? "unavailable" : out.snapshot.district) +
+        "; level=" + (out.snapshot.level ? std::to_string(*out.snapshot.level) : "unavailable") +
+        "; streetCred=" + (out.snapshot.streetCred ? std::to_string(*out.snapshot.streetCred) : "unavailable") +
+        "; lifePath=" + (out.snapshot.lifePath.empty() ? "unavailable" : out.snapshot.lifePath);
 }
 }
 GameSample readGame() {
@@ -86,7 +238,7 @@ GameSample readGame() {
     if (!playerType || !p->GetType() || !p->GetType()->IsA(playerType)) {
         out.diagnostic = "local controlled object is not PlayerPuppet"; return out;
     }
-    const auto combat = boolMethod(p, "IsInCombat");
+    const auto combat = boolMethod(p, "IsInCombat", true);
     H mounted;
     const auto vehicle = handleMethod(p, "GetMountedVehicle", "vehicleBaseObject", mounted, true);
     const auto driver = vehicle == Result::Present ? boolMethod(mounted.GetPtr(), "IsPlayerDriver") : std::optional<bool>{};
@@ -95,8 +247,12 @@ GameSample readGame() {
         "; mounted=" + (vehicle == Result::Present ? "yes" :
             vehicle == Result::Empty ? "no" : "unavailable") +
         "; driver=" + (driver ? (*driver ? "yes" : "no") : "unavailable");
-    // Mounted is not necessarily driving (passengers are also mounted).
-    if (combat && *combat) out.snapshot.phase = Phase::Combat;
+    if (vehicle == Result::Present) out.snapshot.vehicle = vehicleName(mounted.GetPtr());
+    out.diagnostic += "; vehicleName=" + (out.snapshot.vehicle.empty() ? std::string("unavailable") : out.snapshot.vehicle);
+    readWorld(game, player, out);
+    // Wanted level outranks combat and driving. Mounted is not necessarily driving.
+    if (out.snapshot.heat && *out.snapshot.heat > 0) out.snapshot.phase = Phase::Pursuit;
+    else if (combat && *combat) out.snapshot.phase = Phase::Combat;
     else if (driver && *driver) out.snapshot.phase = Phase::Driving;
     else if (vehicle == Result::Present) out.snapshot.phase = Phase::Mounted;
     else out.snapshot.phase = Phase::InWorld;

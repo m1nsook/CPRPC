@@ -1,0 +1,26 @@
+# Game 2.50 API verification
+
+The vanilla and modded REDS v14 bundles supplied by the tester were inspected locally via their definition and CName tables, using the redscript bundle format. No game cache, address map or SDK binary is committed here.
+
+| Script class / method | Return | Kind |
+| --- | --- | --- |
+| PlayerSystem.GetLocalPlayerMainGameObject() | ref<GameObject> | native |
+| PlayerPuppet.IsInCombat() | Bool | scripted |
+| PlayerPuppet.GetMountedVehicle() | ref<VehicleObject> | scripted |
+| VehicleObject.IsPlayerDriver() | Bool | native |
+| VehicleObject.GetRecord() | wref<Vehicle_Record> | native |
+| Vehicle_Record.DisplayName() | CName | native |
+| GetLocalizedTextByKey(CName) | String | native global |
+| ScriptableSystemsContainer.Get(CName) | ref<ScriptableSystem> | native |
+| PreventionSystem.GetHeatStageAsInt() | Uint32 | scripted |
+| PreventionSystem.GetCurrentDistrict() | wref<District> | scripted |
+| District.GetDistrictRecord() | ref<District_Record> | scripted |
+| District_Record.LocalizedName() | String | native |
+| District_Record.ParentDistrict() | wref<District_Record> | native |
+| PlayerDevelopmentSystem.GetDevelopmentData(ref<GameObject>) | ref<PlayerDevelopmentData> | scripted |
+| PlayerDevelopmentData.GetProficiencyLevel(gamedataProficiencyType) | Int32 | scripted |
+| PlayerDevelopmentData.GetLifePath() | gamedataLifePath | scripted |
+
+Names in this table are script aliases. Native RTTI names are mapped via the pinned RED4ext SDK. Live signature checks are still required and missing values are omitted. Progression enum values Level=14 and StreetCred=17; heat stages 0..5. The 0.2.2 log confirmed player/mounted/driver sampling and four successful Discord requests (22–151ms). 0.3.0 adds the above probes; Windows native compilation and in-game verification are pending.
+
+The address JSON is not used for hardcoded offsets. The 16-byte .ts cache is not a script source. Quest, radio, photo mode and detailed menus remain unimplemented; their APIs need further verification.

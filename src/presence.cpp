@@ -26,7 +26,7 @@ std::optional<Presence> format(const Snapshot& s, const Privacy& p, std::uint64_
     out.startMs = p.timer ? startMs : 0;
     switch (s.phase) {
     case Phase::NoPlayer: out.details = "In menus or loading"; break;
-    case Phase::Mounted: out.details = "Traveling in a vehicle"; break;
+    case Phase::Mounted: out.details = p.vehicle && !s.vehicle.empty() ? "Traveling in " + s.vehicle : "Traveling in a vehicle"; break;
     case Phase::InWorld: out.details = "In Night City"; break;
     case Phase::Menu: out.details = "Main menu"; break;
     case Phase::Loading: out.details = "Loading Night City"; break;
@@ -45,6 +45,7 @@ std::optional<Presence> format(const Snapshot& s, const Privacy& p, std::uint64_
     if (p.district) append(out.state, s.district);
     if (p.progression && s.level && *s.level > 0) append(out.state, "Level " + std::to_string(*s.level));
     if (p.progression && s.streetCred && *s.streetCred >= 0) append(out.state, "Street Cred " + std::to_string(*s.streetCred));
+    if (p.progression) append(out.state, s.lifePath);
     if (p.quest) append(out.state, s.quest);
     out.details = bounded(std::move(out.details));
     out.state = bounded(std::move(out.state));
