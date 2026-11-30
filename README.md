@@ -10,7 +10,7 @@ Target: Cyberpunk 2077 2.50, RED4ext 1.31.1+, Windows x64.  M1 Arc integration i
 
 ## M1 Arc 1.1.0 (optional)
 
-CPRPC includes a data-only settings manifest for M1 Arc 1.1.0. The native plugin dynamically resolves the existing global RTTI API. Without the matching framework or registered manifest, CPRPC uses immersive defaults. General, Appearance and Privacy tabs control the active presence. Changes are polled every two seconds; Discord sends remain limited to once every 15 seconds except clearing when disabled. M1 Arc's existing diagnostics viewer receives connection and failure messages. Minimal hides character and location details; Detailed includes all enabled character stats. 0.5.0 adds district resolution fallbacks, vehicle radio and Radioport station/track detection, and opt-in tracked quest titles. New native readers require in-game verification.
+CPRPC includes a data-only settings manifest for M1 Arc 1.1.0. The native plugin dynamically resolves the existing global RTTI API. Without the matching framework or registered manifest, CPRPC uses immersive defaults. General, Appearance and Privacy tabs control the active presence. Changes are polled every two seconds; Discord sends remain limited to once every 15 seconds except clearing when disabled. M1 Arc's existing diagnostics viewer receives connection and failure messages. Minimal hides character and location details; Detailed includes all enabled character stats. 0.5.0 adds district resolution fallbacks, vehicle radio and Radioport station/track detection, and opt-in tracked quest titles. Vehicle radio, Radioport, station and track names confirmed in 0.5.0. 0.5.1 adds verified district enum fallback and quest chain/title diagnostics; these fixes require game testing.
 
 ## Build
 

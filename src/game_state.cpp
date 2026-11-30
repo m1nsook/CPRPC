@@ -217,13 +217,60 @@ H handleProperty(RED4ext::IScriptable* obj, const char* property, const char* in
     auto result = prop->GetValue<H>(obj);
     return objectIs(result.GetPtr(), inner) ? result : H{};
 }
-std::string districtName(RED4ext::IScriptable* record) {
-    auto raw = scalar<RED4ext::CString>(record, "LocalizedName", "String");
-    if (!raw) return {};
-    auto text = cleanText(*raw);
+// Stable district enum ranges verified against both 2.50 bundles and the SDK.
+// Interior records fall back to their containing public district, not raw quest IDs.
+std::string districtFallback(int id) {
+    if (id >= 0 && id <= 2) return "Arasaka Waterfront";
+    if (id >= 3 && id <= 11) return "Arroyo";
+    if (id >= 12 && id <= 29) return "Badlands";
+    if (id >= 30 && id <= 32) return "Charter Hill";
+    if (id == 33) return "City Center";
+    if (id >= 34 && id <= 41) return "Coastview";
+    if (id >= 42 && id <= 53) return "Corpo Plaza";
+    if (id >= 54 && id <= 61) return "Dogtown";
+    if (id >= 62 && id <= 64) return "Downtown";
+    if (id >= 65 && id <= 70) return "The Glen";
+    if (id == 71) return "Heywood";
+    if (id >= 72 && id <= 81) return "Japantown";
+    if (id >= 82 && id <= 85) return "Kabuki";
+    if (id == 86) return "Laguna Bend";
+    if (id >= 88 && id <= 95) return "Little China";
+    if (id >= 96 && id <= 97) return "Morro Rock";
+    if (id == 98) return "North Badlands";
+    if (id >= 99 && id <= 103) return "North Oak";
+    if (id >= 104 && id <= 109) return "Northside";
+    if (id == 110) return "Pacifica";
+    if (id >= 111 && id <= 116) return "Rancho Coronado";
+    if (id == 117) return "Santo Domingo";
+    if (id >= 118 && id <= 122) return "South Badlands";
+    if (id >= 123 && id <= 127) return "Vista del Rey";
+    if (id == 128) return "Watson";
+    if (id == 129) return "Wellsprings";
+    if (id == 130) return "West Wind Estate";
+    if (id == 131) return "Westbrook";
+    return {};
+}
+std::string resolveText(RED4ext::IScriptable* ctx, const RED4ext::CString& raw) {
+    auto text = cleanText(raw);
     if (!text.empty()) return text;
-    if (!raw->Length() || raw->Length() > 512 || !raw->c_str()) return {};
-    return localizedKey(record, RED4ext::CName(raw->c_str()));
+    if (!raw.Length() || raw.Length() > 512 || !raw.c_str()) return {};
+    return localizedKey(ctx, RED4ext::CName(raw.c_str()));
+}
+std::string districtName(RED4ext::IScriptable* record, std::string& diagnostic) {
+    auto raw = scalar<RED4ext::CString>(record, "LocalizedName", "String");
+    auto text = raw ? resolveText(record, *raw) : std::string{};
+    auto* fn = method(record, "Type");
+    std::optional<std::int32_t> district;
+    if (fn && fn->returnType->type->GetType() == RED4ext::rtti::ERTTIType::Enum)
+        district = scalar<std::int32_t>(record, "Type", "gamedataDistrict");
+    diagnostic += "; districtType=" + (district ? std::to_string(*district) : std::string("unavailable"));
+    if (!text.empty()) { diagnostic += "; districtNameSource=localized"; return text; }
+    if (district) {
+        text = districtFallback(*district);
+        if (!text.empty()) { diagnostic += "; districtNameSource=enum"; return text; }
+    }
+    diagnostic += "; districtNameSource=unavailable";
+    return {};
 }
 bool weakType(R* type, const char* inner) {
     auto* rtti = RED4ext::CRTTISystem::Get();
@@ -232,41 +279,79 @@ bool weakType(R* type, const char* inner) {
         type->GetSize() == sizeof(W) &&
         static_cast<RED4ext::CRTTIWeakHandleType*>(type)->GetInnerType() == cls;
 }
+std::string typeName(R* type) {
+    if (!type) return "missing";
+    const auto* name = type->GetName().ToString();
+    return name ? std::string(name) : "unnamed";
+}
+std::string signature(RED4ext::CBaseFunction* fn) {
+    if (!fn) return "missing";
+    std::string result = std::string(fn->flags.isNative ? "native" : "script") +
+        (fn->flags.isStatic ? "-static" : "-instance") + "(";
+    for (std::uint32_t i = 0; i < fn->params.Size(); ++i) {
+        if (i) result += ",";
+        result += typeName(fn->params[i] ? fn->params[i]->type : nullptr);
+    }
+    return result + ")->" + typeName(fn->returnType ? fn->returnType->type : nullptr);
+}
 void readQuest(RED4ext::GameInstance* game, GameSample& out) {
     auto* rtti = RED4ext::CRTTISystem::Get();
     auto* cls = rtti ? rtti->GetClass(RED4ext::CName("gameJournalManager")) : nullptr;
     auto* manager = cls ? game->GetSystem(cls) : nullptr;
+    if (!objectIs(manager, "gameJournalManager")) {
+        out.diagnostic += "; trackedQuest=manager-unavailable"; return;
+    }
     H entry;
-    if (!objectIs(manager, "gameJournalManager") ||
-        handleMethod(manager, "GetTrackedEntry", "gameJournalEntry", entry) != Result::Present) {
-        out.diagnostic += "; trackedQuest=none-or-unavailable"; return;
+    auto tracked = handleMethod(manager, "GetTrackedEntry", "gameJournalEntry", entry);
+    if (tracked != Result::Present) {
+        out.diagnostic += tracked == Result::Empty ? "; trackedQuest=none" : "; trackedQuest=tracked-getter-unavailable";
+        return;
     }
     auto* parent = oneArg(manager, "GetParentEntry", false);
-    // A tracked entry may be an objective, phase or quest. Follow bounded parent chain.
-    for (unsigned i = 0; i < 8 && entry.GetPtr(); ++i) {
-        if (objectIs(entry.GetPtr(), "gameJournalQuest")) {
-            auto* title = oneArg(entry.GetPtr(), "GetTitle", false);
-            if (!title || !strongType(title->params[0]->type, "gameIJournalManager") ||
-                !named(title->returnType->type, "String", sizeof(RED4ext::CString))) break;
+    std::string chain, reason = "depth-limit";
+    for (unsigned i = 0; i < 12 && entry.GetPtr(); ++i) {
+        auto* current = entry.GetPtr();
+        if (!chain.empty()) chain += ">";
+        chain += typeName(current->GetType());
+        if (objectIs(current, "gameJournalQuest")) {
+            auto* title = oneArg(current, "GetTitle", false);
+            if (!title || !(strongType(title->params[0]->type, "gameIJournalManager") ||
+                             strongType(title->params[0]->type, "gameJournalManager")) ||
+                !named(title->returnType->type, "String", sizeof(RED4ext::CString))) {
+                auto* raw = current->GetType()->GetFunction(RED4ext::CName("GetTitle"));
+                reason = "title-signature:" + signature(raw);
+                break;
+            }
             H managerRef(manager);
             RED4ext::CString result;
             RED4ext::StackArgs_t args;
             args.emplace_back(title->params[0]->type, &managerRef);
-            if (RED4ext::ExecuteFunction(static_cast<void*>(entry.GetPtr()), title, &result, args))
-                out.snapshot.quest = cleanText(result);
+            if (!RED4ext::ExecuteFunction(static_cast<void*>(current), title, &result, args)) {
+                reason = "title-call-failed"; break;
+            }
+            out.snapshot.quest = resolveText(current, result);
+            reason = out.snapshot.quest.empty() ?
+                (result.Length() ? "title-localization-failed" : "title-empty") : "present";
             break;
         }
         if (!parent || !weakType(parent->params[0]->type, "gameJournalEntry") ||
-            !weakType(parent->returnType->type, "gameJournalEntry")) break;
+            !weakType(parent->returnType->type, "gameJournalEntry")) {
+            auto* raw = manager->GetType()->GetFunction(RED4ext::CName("GetParentEntry"));
+            reason = "parent-signature:" + signature(raw); break;
+        }
         W child(entry), result;
         RED4ext::StackArgs_t args;
         args.emplace_back(parent->params[0]->type, &child);
-        if (!RED4ext::ExecuteFunction(static_cast<void*>(manager), parent, &result, args)) break;
+        if (!RED4ext::ExecuteFunction(static_cast<void*>(manager), parent, &result, args)) {
+            reason = "parent-call-failed"; break;
+        }
         auto next = result.Lock();
-        if (!next.GetPtr() || next.GetPtr() == entry.GetPtr() || !objectIs(next.GetPtr(), "gameJournalEntry")) break;
+        if (!next.GetPtr()) { reason = "parent-empty"; break; }
+        if (next.GetPtr() == current) { reason = "parent-cycle"; break; }
+        if (!objectIs(next.GetPtr(), "gameJournalEntry")) { reason = "parent-type-mismatch"; break; }
         entry = std::move(next);
     }
-    out.diagnostic += std::string("; trackedQuest=") + (out.snapshot.quest.empty() ? "unavailable" : "present");
+    out.diagnostic += "; trackedQuest=" + reason + "; journalChain=" + chain;
 }
 void readWorld(RED4ext::GameInstance* game, H& player, GameSample& out) {
     auto* rtti = RED4ext::CRTTISystem::Get();
@@ -294,10 +379,12 @@ void readWorld(RED4ext::GameInstance* game, H& player, GameSample& out) {
         auto resultName = [](Result result) { return result == Result::Present ? "present" : result == Result::Empty ? "empty" : "unsupported"; };
         out.diagnostic += std::string("; districtGetter=") + resultName(dr) + "; districtRecord=" + resultName(rr);
         if (rr == Result::Present) {
-            out.snapshot.district = districtName(record.GetPtr());
+            out.snapshot.district = districtName(record.GetPtr(), out.diagnostic);
             out.diagnostic += std::string("; districtText=") + (out.snapshot.district.empty() ? "empty-or-unsupported" : "present");
-            if (handleMethod(record.GetPtr(), "ParentDistrict", "gamedataDistrict_Record", parent) == Result::Present) {
-                auto main = districtName(parent.GetPtr());
+            if (handleMethod(record.GetPtr(), "ParentDistrictHandle", "gamedataDistrict_Record", parent) == Result::Present ||
+                handleMethod(record.GetPtr(), "ParentDistrict", "gamedataDistrict_Record", parent) == Result::Present) {
+                std::string parentDiagnostic;
+                auto main = districtName(parent.GetPtr(), parentDiagnostic);
                 if (!main.empty() && main != out.snapshot.district)
                     out.snapshot.district = out.snapshot.district.empty() ? main : main + " / " + out.snapshot.district;
             }
