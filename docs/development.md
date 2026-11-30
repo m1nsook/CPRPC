@@ -40,3 +40,5 @@
 - 0.5.2 build correction: include the SDK umbrella header before any individual RED4ext headers; NativeTypes is already included by it. Remove redundant RED4EXT_HEADER_ONLY compiler definition (Common.hpp sets it automatically when RED4EXT_STATIC_LIB is absent). Keep the SDK CMake header-only option enabled. No gameplay changes.
 
 - 0.5.2: tracked quest title localization confirmed in-game. Remove Discord download button and its M1 Arc setting at the author's request. Keep the existing Nexus project metadata in the M1 Arc header.
+
+- 1.0.0: synchronize CMake, RED4ext and M1 Arc versions; update release-facing documentation. Gameplay code unchanged. Final native package, smoke test, distribution rights and application ID authorization must be verified before publishing.
