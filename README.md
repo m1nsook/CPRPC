@@ -26,6 +26,8 @@ cmake --build build-native --config Release
 cmake --install build-native --config Release --prefix out
 ```
 
+The supplied Windows x64 release SDK layout matches the build paths above. The archive is not included in this repository. A CPRPC project link button is enabled. To use artwork, register assets named `night_city` and `cprpc` in the Discord application, then add `-DCPRPC_ENABLE_ARTWORK=ON` to the configure command. Without registered assets, leave this option off.
+
 No token or client secret is needed for local Rich Presence. Do not commit the SDK archive or credentials. The install tree places the official SDK runtime next to the game executable; SDK redistribution terms and loader behavior must be checked before release.
 
 See [development notes](docs/development.md).

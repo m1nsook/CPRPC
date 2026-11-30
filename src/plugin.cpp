@@ -4,7 +4,7 @@
 #include "presence.hpp"
 #include <chrono>
 #include <memory>
-#include <string_view>
+#include <string>
 
 namespace {
 using Clock = std::chrono::steady_clock;
@@ -49,12 +49,38 @@ bool update(RED4ext::CGameApplication*) {
         const auto presence = cprpc::format({}, {}, startMs);
         discordpp::Activity activity;
         activity.SetType(discordpp::ActivityTypes::Playing);
-        activity.SetDetails(std::string_view(presence->details));
-        discordpp::ActivityTimestamps timestamps;
-        timestamps.SetStart(presence->startMs);
-        activity.SetTimestamps(timestamps);
+        if (!presence) {
+            client->ClearRichPresence();
+            return true;
+        }
+        activity.SetDetails(presence->details);
+        if (!presence->state.empty()) activity.SetState(presence->state);
+        if (presence->startMs) {
+            discordpp::ActivityTimestamps timestamps;
+            timestamps.SetStart(presence->startMs);
+            activity.SetTimestamps(timestamps);
+        }
+#ifdef CPRPC_ENABLE_ARTWORK
+        discordpp::ActivityAssets assets;
+        assets.SetLargeImage("night_city");
+        assets.SetLargeText("Night City");
+        assets.SetSmallImage("cprpc");
+        assets.SetSmallText("CPRPC");
+        activity.SetAssets(assets);
+#endif
+        discordpp::ActivityButton button;
+        button.SetLabel("CPRPC");
+        button.SetUrl("https://github.com/m1nsook/CPRPC");
+        activity.AddButton(button);
         client->UpdateRichPresence(activity, [](discordpp::ClientResult result) {
-            log(result.Successful(), result.Successful() ? "CPRPC: presence accepted" : "CPRPC: presence update failed; retry scheduled");
+            if (result.Successful()) {
+                log(true, "CPRPC: presence accepted");
+            } else {
+                const auto message = "CPRPC: update failed (SDK error type " +
+                    std::to_string(static_cast<int>(result.Type())) +
+                    "); periodic retry scheduled";
+                log(false, message.c_str());
+            }
         });
     } catch (...) { log(false,"CPRPC: update failed"); nextUpdate = Clock::now() + std::chrono::seconds(60); }
     return true;

@@ -2,7 +2,8 @@
 
 - Native RED4ext lifecycle: callback pump on the game thread, generic presence, periodic refresh, shutdown cleanup.
 - Game-state reader: verify player attachment and save transitions first; then district, vehicle, combat, wanted level, progression, quests and radio. Unknown fields must be omitted, not invented.
-- Presence renderer: use application-specific artwork, tooltip text, session timer, clickable fields and optional buttons after assets are registered. No join or multiplayer features.
+- Presence renderer: session timer and CPRPC link button are wired. Optional large/small asset keys and hover text are implemented, disabled by default until the application assets are registered. Clickable details and state are supported by the SDK but not configured yet. No join or multiplayer features.
+- SDK verification: the supplied Windows x64 release archive contains both headers, the import library and DLL at the documented paths. The selected C++ SDK calls have passed a header-only Clang syntax check; a full MSVC link and game test remain required.
 - Privacy: quest names opt-in; settings integration with M1 Arc 1.1.0 remains optional. Current rules are internal; no settings interface is implemented yet.
 - Diagnostics: log lifecycle and SDK update results through RED4ext, with no credentials or user identifiers.
 - Persistent Discord Game Stats Widgets: investigate application eligibility with Discord before implementing a backend. No account linking, telemetry or remote storage in the initial mod.
