@@ -128,12 +128,6 @@ bool update(RED4ext::CGameApplication*) {
         assets.SetSmallText("CPRPC");
         activity.SetAssets(assets);
 #endif
-        if (arc.privacy.projectLink) {
-            discordpp::ActivityButton button;
-            button.SetLabel("Get CPRPC");
-            button.SetUrl("https://www.nexusmods.com/cyberpunk2077/mods/40154");
-            activity.AddButton(button);
-        }
         const auto requestGeneration = generation;
         const auto request = ++requestNumber;
         const auto sentAt = Clock::now();

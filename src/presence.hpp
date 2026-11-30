@@ -14,7 +14,7 @@ enum class Style { Immersive, Minimal, Detailed };
 struct Privacy {
     bool enabled = true, district = true, vehicle = true, quest = false;
     bool progression = true, heat = true, timer = true;
-    bool level = true, streetCred = true, lifePath = true, stars = true, projectLink = true;
+    bool level = true, streetCred = true, lifePath = true, stars = true;
     bool radio = true, track = true;
     Style style = Style::Immersive;
     bool operator==(const Privacy&) const = default;

@@ -71,7 +71,6 @@ ArcSettings readArcSettings() {
     boolean("streetCred", out.privacy.streetCred);
     boolean("lifePath", out.privacy.lifePath);
     boolean("heat", out.privacy.heat);
-    boolean("projectLink", out.privacy.projectLink);
     // New settings default safely until the manifest is refreshed.
     const auto q = json(ctx, get, "quest");
     out.privacy.quest = q == "true";
