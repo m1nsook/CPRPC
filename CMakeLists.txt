@@ -17,7 +17,10 @@ if(BUILD_TESTING)
     add_test(NAME presence COMMAND cprpc_tests)
 endif()
 
-option(CPRPC_BUILD_PLUGIN "Build the Windows RED4ext plugin" OFF)
+option(CPRPC_BUILD_PLUGIN "Build the Windows RED4ext plugin" ${WIN32})
+if(NOT CPRPC_BUILD_PLUGIN)
+    message(STATUS "CPRPC: core tests only; no CPRPC.dll will be built")
+endif()
 option(CPRPC_ENABLE_ARTWORK "Enable registered night_city and cprpc Discord assets" OFF)
 set(DISCORD_SDK_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/vendor/discord_social_sdk" CACHE PATH "Extracted Discord Social SDK C++ archive")
 set(CPRPC_APPLICATION_ID "1577039914346881084" CACHE STRING "Public Discord application ID")
@@ -51,7 +54,16 @@ if(CPRPC_BUILD_PLUGIN)
     if(CPRPC_ENABLE_ARTWORK)
         target_compile_definitions(CPRPC PRIVATE CPRPC_ENABLE_ARTWORK=1)
     endif()
-    set_target_properties(CPRPC PROPERTIES PREFIX "")
+    # Produce a complete game-relative staging tree after a normal IDE build.
+    set(CPRPC_PACKAGE_DIR "${CMAKE_BINARY_DIR}/package/$<CONFIG>")
+    set_target_properties(CPRPC PROPERTIES PREFIX ""
+        RUNTIME_OUTPUT_DIRECTORY "${CPRPC_PACKAGE_DIR}/red4ext/plugins/CPRPC")
+    add_custom_command(TARGET CPRPC POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${CPRPC_PACKAGE_DIR}/bin/x64"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${DISCORD_RUNTIME}" "${CPRPC_PACKAGE_DIR}/bin/x64/discord_partner_sdk.dll"
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${DISCORD_NOTICES}" "${CPRPC_PACKAGE_DIR}/red4ext/plugins/CPRPC/Discord-License-Notices.txt"
+        VERBATIM)
+    message(STATUS "CPRPC: native plugin enabled; output: ${CMAKE_BINARY_DIR}/package/<config>")
     install(TARGETS CPRPC RUNTIME DESTINATION red4ext/plugins/CPRPC)
     install(FILES "${DISCORD_RUNTIME}" DESTINATION bin/x64)
     install(FILES "${DISCORD_NOTICES}" DESTINATION red4ext/plugins/CPRPC RENAME Discord-License-Notices.txt)

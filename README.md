@@ -13,12 +13,24 @@ Early development. The native entry point and local Social SDK adapter are imple
 Portable tests (no third-party SDK required):
 
 ```powershell
-cmake -S . -B build
+cmake -S . -B build -DCPRPC_BUILD_PLUGIN=OFF
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-For the native plugin, install Visual Studio 2022 Build Tools (Desktop development with C++), Git and CMake. Obtain the standalone C++ Social SDK from the [Discord Developer Portal](https://discord.com/developers/applications). Extract the Windows x64 release SDK into `vendor/discord_social_sdk` and copy its `License-Notices.txt` into that folder. From PowerShell in the repository root:
+For the native plugin, install Visual Studio 2022 Build Tools (Desktop development with C++), Git and CMake. Obtain the standalone C++ Social SDK from the [Discord Developer Portal](https://discord.com/developers/applications). Extract the Windows x64 release SDK into `vendor/discord_social_sdk` and copy its `License-Notices.txt` into that folder. ### Visual Studio 2022 (recommended)
+
+1. Open the repository using **File > Open > Folder**.
+2. Select the **CPRPC Windows x64 Release** configure preset.
+3. Choose **Project > Delete Cache and Reconfigure** if you previously configured a core-only build.
+4. Choose **Build > Build All**.
+5. Copy the contents of `out/build/windows-x64-release/package/Release/` into the Cyberpunk 2077 game root. This directory contains both DLLs and the license notices. No script is necessary.
+
+The Windows native preset explicitly enables the DLL. If CMake cannot locate the SDK, check that `vendor/discord_social_sdk/include/discordpp.h` exists and the other SDK files are placed alongside it in their documented subdirectories.
+
+### Optional PowerShell packaging
+
+From PowerShell in the repository root:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1

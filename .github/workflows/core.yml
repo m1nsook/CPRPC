@@ -5,6 +5,7 @@ on:
       - 'src/presence.*'
       - 'tests/**'
       - 'CMakeLists.txt'
+      - 'CMakePresets.json'
       - '.github/workflows/core.yml'
   workflow_dispatch:
 permissions:
@@ -14,6 +15,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCPRPC_BUILD_PLUGIN=OFF
       - run: cmake --build build --parallel
       - run: ctest --test-dir build --output-on-failure
