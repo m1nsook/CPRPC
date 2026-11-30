@@ -12,28 +12,33 @@ using H = RED4ext::Handle<RED4ext::IScriptable>;
 using W = RED4ext::WeakHandle<RED4ext::IScriptable>;
 enum class Result { Unavailable, Empty, Present };
 
-RED4ext::CBaseFunction* method(RED4ext::IScriptable* instance, const char* name) {
+RED4ext::CBaseFunction* method(RED4ext::IScriptable* instance, const char* name, bool allowScript = false) {
     auto* type = instance ? instance->GetType() : nullptr;
     auto* fn = type ? type->GetFunction(RED4ext::CName(name)) : nullptr;
-    // Do not invoke unknown signatures, script bytecode, or static functions.
-    if (!fn || !fn->flags.isNative || fn->flags.isStatic ||
+    // Native-only by default; only the known mounted-vehicle getter permits script execution.
+    if (!fn || (!fn->flags.isNative && !allowScript) || fn->flags.isStatic ||
         fn->params.Size() != 0 || !fn->returnType || !fn->returnType->type)
         return nullptr;
     return fn;
 }
-Result handleMethod(RED4ext::IScriptable* instance, const char* name, H& out) {
-    auto* fn = method(instance, name);
+Result handleMethod(RED4ext::IScriptable* instance, const char* name, const char* inner, H& out, bool allowScript = false) {
+    auto* fn = method(instance, name, allowScript);
     if (!fn) return Result::Unavailable;
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    auto* expected = rtti ? rtti->GetClass(RED4ext::CName(inner)) : nullptr;
+    if (!expected) return Result::Unavailable;
     auto* type = fn->returnType->type;
     switch (type->GetType()) {
     case RED4ext::rtti::ERTTIType::Handle:
         if (type->GetSize() != sizeof(H) ||
+            static_cast<RED4ext::CRTTIHandleType*>(type)->GetInnerType() != expected ||
             !RED4ext::ExecuteFunction(static_cast<void*>(instance), fn, &out))
             return Result::Unavailable;
         break;
     case RED4ext::rtti::ERTTIType::WeakHandle: {
         W weak;
         if (type->GetSize() != sizeof(W) ||
+            static_cast<RED4ext::CRTTIWeakHandleType*>(type)->GetInnerType() != expected ||
             !RED4ext::ExecuteFunction(static_cast<void*>(instance), fn, &weak))
             return Result::Unavailable;
         out = weak.Lock();
@@ -41,7 +46,9 @@ Result handleMethod(RED4ext::IScriptable* instance, const char* name, H& out) {
     }
     default: return Result::Unavailable;
     }
-    return out.GetPtr() ? Result::Present : Result::Empty;
+    if (!out.GetPtr()) return Result::Empty;
+    auto* actual = out.GetPtr()->GetType();
+    return actual && actual->IsA(expected) ? Result::Present : Result::Unavailable;
 }
 std::optional<bool> boolMethod(RED4ext::IScriptable* instance, const char* name) {
     auto* fn = method(instance, name);
@@ -61,23 +68,27 @@ GameSample readGame() {
     }
     auto* game = engine->framework->gameInstance;
     if (!game) { out.diagnostic = "game instance unavailable"; return out; }
-    auto* cls = rtti->GetClass(RED4ext::CName("gamePlayerSystem"));
+    auto* cls = rtti->GetClass(RED4ext::CName("cpPlayerSystem"));
     auto* system = cls ? game->GetSystem(cls) : nullptr;
     if (!system) { out.diagnostic = "player system unavailable"; return out; }
 
     H player;
-    const auto result = handleMethod(system, "GetLocalPlayerMainGame", player);
+    const auto result = handleMethod(system, "GetLocalPlayerMainGameObject", "gameObject", player);
     if (result == Result::Unavailable) {
-        out.diagnostic = "GetLocalPlayerMainGame: unavailable or unsupported signature"; return out;
+        out.diagnostic = "GetLocalPlayerMainGameObject: unavailable or unsupported signature"; return out;
     }
     if (result == Result::Empty) {
         out.snapshot.phase = Phase::NoPlayer;
         out.diagnostic = "no local player"; return out;
     }
     auto* p = player.GetPtr();
+    auto* playerType = rtti->GetClass(RED4ext::CName("PlayerPuppet"));
+    if (!playerType || !p->GetType() || !p->GetType()->IsA(playerType)) {
+        out.diagnostic = "local controlled object is not PlayerPuppet"; return out;
+    }
     const auto combat = boolMethod(p, "IsInCombat");
     H mounted;
-    const auto vehicle = handleMethod(p, "GetMountedVehicle", mounted);
+    const auto vehicle = handleMethod(p, "GetMountedVehicle", "vehicleBaseObject", mounted, true);
     out.diagnostic = std::string("player attached; combat=") +
         (combat ? (*combat ? "yes" : "no") : "unavailable") +
         "; mounted=" + (vehicle == Result::Present ? "yes" :

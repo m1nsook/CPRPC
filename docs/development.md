@@ -22,3 +22,5 @@
 - https://docs.red4ext.com/mod-developers/custom-game-states
 - https://discord.com/developers/docs/social-sdk/index.html
 - https://discord.com/developers/docs/social-sdk/classdiscordpp_1_1Client.html
+
+- 0.2.1: Correct player lookup to cpPlayerSystem.GetLocalPlayerMainGameObject (reference: CP2077 Kineticle Native protection.hpp). Validate handle inner type and PlayerPuppet. Allow the known mounted getter with checked signature. Log effective application ID, outbound request and callback latency. No change to default Discord application ownership. Native verification pending.
