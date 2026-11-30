@@ -17,7 +17,7 @@ RED4ext::CBaseFunction* method(RED4ext::IScriptable* instance, const char* name)
     auto* fn = type ? type->GetFunction(RED4ext::CName(name)) : nullptr;
     // Do not invoke unknown signatures, script bytecode, or static functions.
     if (!fn || !fn->flags.isNative || fn->flags.isStatic ||
-        fn->params.size != 0 || !fn->returnType || !fn->returnType->type)
+        fn->params.Size() != 0 || !fn->returnType || !fn->returnType->type)
         return nullptr;
     return fn;
 }
