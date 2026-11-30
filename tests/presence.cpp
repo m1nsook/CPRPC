@@ -28,6 +28,11 @@ int main() {
     check(format(s,p,123)->state.empty(), "no unknown gameplay data");
     s.phase = Phase::Driving; p.vehicle = true; s.vehicle = std::string(119,'a') + "\xE2\x82\xAC";
     check(format(s,p,123)->details.size() == 127, "UTF-8 boundary");
+    s.phase = Phase::NoPlayer;
+    check(format(s,p,123)->state.empty(), "no stale player data");
+    check(format(s,p,123)->details == "In menus or loading", "no-player activity");
+    s.phase = Phase::Mounted;
+    check(format(s,p,123)->details == "Traveling in a vehicle", "mounted not necessarily driver");
     p.enabled = false;
     check(!format(s,p,123), "disabled");
 }

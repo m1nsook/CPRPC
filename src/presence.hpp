@@ -4,7 +4,7 @@
 #include <string>
 
 namespace cprpc {
-enum class Phase { Unknown, Menu, Loading, Exploring, Driving, Combat, Pursuit };
+enum class Phase { Unknown, Menu, Loading, Exploring, Driving, Combat, Pursuit, NoPlayer, Mounted, InWorld };
 struct Snapshot {
     Phase phase = Phase::Unknown;
     std::string district, vehicle, quest;
