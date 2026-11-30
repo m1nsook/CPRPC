@@ -12,7 +12,8 @@ using Clock = std::chrono::steady_clock;
 const RED4ext::v1::Sdk* sdk = nullptr;
 RED4ext::v1::PluginHandle handle{};
 std::unique_ptr<discordpp::Client> client;
-Clock::time_point nextUpdate{}, nextPublish{}, refreshAt{};
+Clock::time_point nextUpdate{}, nextPublish{}, refreshAt{}, heartbeatAt{};
+std::uint64_t sampleCount = 0;
 std::optional<cprpc::Presence> lastSent;
 std::string lastDiagnostic;
 unsigned generation = 0;
@@ -40,7 +41,9 @@ bool enter(RED4ext::CGameApplication*) {
         client->SetApplicationId(CPRPC_APPLICATION_ID);
         startMs = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::system_clock::now().time_since_epoch()).count());
-        nextUpdate = nextPublish = refreshAt = Clock::time_point{};
+        nextUpdate = nextPublish = refreshAt = heartbeatAt = Clock::time_point{};
+        sampleCount = 0;
+        requestNumber = 0;
         lastSent.reset();
         lastDiagnostic.clear();
         ++generation;
@@ -49,19 +52,27 @@ bool enter(RED4ext::CGameApplication*) {
     return true;
 }
 bool update(RED4ext::CGameApplication*) {
-    if (!client) return true;
+    // RED4ext 1.31.1 StateSystem::Run erases a callback returning true.
+    // RunningState ignores the aggregate result, so false keeps polling alive.
+    if (!client) return false;
     try {
         discordpp::RunCallbacks();
         auto now = Clock::now();
-        if (now < nextUpdate) return true;
+        if (now < nextUpdate) return false;
         nextUpdate = now + std::chrono::seconds(2);
+        ++sampleCount;
+        if (now >= heartbeatAt) {
+            heartbeatAt = now + std::chrono::seconds(30);
+            log(true, ("CPRPC: heartbeat; samples=" + std::to_string(sampleCount) +
+                "; requests=" + std::to_string(requestNumber)).c_str());
+        }
         const auto sample = cprpc::readGame();
         if (sample.diagnostic != lastDiagnostic) {
             lastDiagnostic = sample.diagnostic;
             log(true, ("CPRPC: state probe: " + lastDiagnostic).c_str());
         }
         const auto presence = cprpc::format(sample.snapshot, {}, startMs);
-        if (now < nextPublish || (lastSent == presence && now < refreshAt)) return true;
+        if (now < nextPublish || (lastSent == presence && now < refreshAt)) return false;
         nextPublish = now + std::chrono::seconds(15);
         refreshAt = now + std::chrono::seconds(60);
         lastSent = presence;
@@ -69,7 +80,7 @@ bool update(RED4ext::CGameApplication*) {
         activity.SetType(discordpp::ActivityTypes::Playing);
         if (!presence) {
             client->ClearRichPresence();
-            return true;
+            return false;
         }
         activity.SetDetails(presence->details);
         if (!presence->state.empty()) activity.SetState(presence->state);
@@ -108,8 +119,8 @@ bool update(RED4ext::CGameApplication*) {
                 refreshAt = Clock::time_point{};
             }
         });
-    } catch (...) { log(false,"CPRPC: update failed"); nextUpdate = Clock::now() + std::chrono::seconds(60); }
-    return true;
+    } catch (...) { log(false,"CPRPC: update failed"); nextUpdate = Clock::now() + std::chrono::seconds(15); refreshAt = Clock::time_point{}; }
+    return false;
 }
 bool leave(RED4ext::CGameApplication*) {
     try { stop(); } catch (...) { client.reset(); }
@@ -134,7 +145,7 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(RED4ext::v1::PluginHandle h,
 RED4EXT_C_EXPORT void RED4EXT_CALL Query(RED4ext::v1::PluginInfo* info) {
     info->name = L"CPRPC";
     info->author = L"MISO";
-    info->version = RED4EXT_V1_SEMVER(0,2,1);
+    info->version = RED4EXT_V1_SEMVER(0,2,2);
     info->runtime = RED4EXT_V1_RUNTIME_VERSION_LATEST;
     info->sdk = RED4EXT_V1_SDK_VERSION_CURRENT;
 }
