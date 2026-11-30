@@ -1,0 +1,139 @@
+[
+  {
+    "id": "enabled",
+    "kind": "boolean",
+    "label": "Enable Rich Presence",
+    "default": true,
+    "tab": "general",
+    "group": "Discord"
+  },
+  {
+    "id": "style",
+    "kind": "choice",
+    "label": "Presence style",
+    "default": "Immersive",
+    "choices": [
+      "Immersive",
+      "Minimal",
+      "Detailed"
+    ],
+    "tab": "general",
+    "group": "Discord",
+    "enabledWhen": {
+      "setting": "enabled",
+      "equals": true
+    }
+  },
+  {
+    "id": "timer",
+    "kind": "boolean",
+    "label": "Session timer",
+    "tab": "general",
+    "group": "Discord",
+    "default": true,
+    "enabledWhen": {
+      "setting": "enabled",
+      "equals": true
+    }
+  },
+  {
+    "id": "wantedStyle",
+    "kind": "choice",
+    "label": "Wanted level style",
+    "default": "Stars",
+    "choices": [
+      "Stars",
+      "Text"
+    ],
+    "tab": "appearance",
+    "group": "Presentation",
+    "enabledWhen": {
+      "setting": "enabled",
+      "equals": true
+    }
+  },
+  {
+    "id": "projectLink",
+    "kind": "boolean",
+    "label": "Show CPRPC project link",
+    "tab": "appearance",
+    "group": "Presentation",
+    "default": true,
+    "enabledWhen": {
+      "setting": "enabled",
+      "equals": true
+    }
+  },
+  {
+    "id": "district",
+    "kind": "boolean",
+    "label": "Show location",
+    "tab": "privacy",
+    "group": "Gameplay",
+    "default": true,
+    "enabledWhen": {
+      "setting": "enabled",
+      "equals": true
+    }
+  },
+  {
+    "id": "vehicle",
+    "kind": "boolean",
+    "label": "Show vehicle name",
+    "tab": "privacy",
+    "group": "Gameplay",
+    "default": true,
+    "enabledWhen": {
+      "setting": "enabled",
+      "equals": true
+    }
+  },
+  {
+    "id": "heat",
+    "kind": "boolean",
+    "label": "Show wanted level",
+    "tab": "privacy",
+    "group": "Gameplay",
+    "default": true,
+    "enabledWhen": {
+      "setting": "enabled",
+      "equals": true
+    }
+  },
+  {
+    "id": "level",
+    "kind": "boolean",
+    "label": "Show character level",
+    "tab": "privacy",
+    "group": "Character",
+    "default": true,
+    "enabledWhen": {
+      "setting": "enabled",
+      "equals": true
+    }
+  },
+  {
+    "id": "streetCred",
+    "kind": "boolean",
+    "label": "Show Street Cred (Detailed style)",
+    "tab": "privacy",
+    "group": "Character",
+    "default": true,
+    "enabledWhen": {
+      "setting": "enabled",
+      "equals": true
+    }
+  },
+  {
+    "id": "lifePath",
+    "kind": "boolean",
+    "label": "Show life path",
+    "tab": "privacy",
+    "group": "Character",
+    "default": true,
+    "enabledWhen": {
+      "setting": "enabled",
+      "equals": true
+    }
+  }
+]

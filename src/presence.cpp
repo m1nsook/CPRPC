@@ -1,9 +1,8 @@
 #include "presence.hpp"
 #include <string_view>
-
+#include <utility>
 namespace cprpc {
 namespace {
-// Bound text conservatively by UTF-8 bytes, never split a codepoint.
 std::string bounded(std::string text) {
     constexpr std::size_t limit = 128;
     if (text.size() > limit) {
@@ -11,42 +10,58 @@ std::string bounded(std::string text) {
         while (n && (static_cast<unsigned char>(text[n]) & 0xC0) == 0x80) --n;
         text.resize(n);
     }
-    if (text.size() < 2) return {};
-    return text;
+    return text.size() < 2 ? std::string{} : text;
 }
 void append(std::string& line, std::string_view item) {
     if (item.empty()) return;
-    if (!line.empty()) line += " | ";
+    if (!line.empty()) line += " · ";
     line += item;
+}
+std::string wanted(int heat, bool stars) {
+    if (heat < 1 || heat > 5) return {};
+    if (!stars) return "Wanted level " + std::to_string(heat);
+    std::string out;
+    for (int i = 0; i < 5; ++i) out += i < heat ? "★" : "☆";
+    return out;
 }
 }
 std::optional<Presence> format(const Snapshot& s, const Privacy& p, std::uint64_t startMs) {
     if (!p.enabled) return std::nullopt;
     Presence out;
     out.startMs = p.timer ? startMs : 0;
+    const bool minimal = p.style == Style::Minimal;
+    const bool detailed = p.style == Style::Detailed;
+    const auto location = p.district ? s.district : std::string{};
+    const auto vehicle = p.vehicle ? s.vehicle : std::string{};
+    const auto heat = p.heat && s.heat ? *s.heat : 0;
+    const bool traveling = s.phase == Phase::Mounted || s.phase == Phase::Driving;
+    const bool pursuit = s.phase == Phase::Pursuit;
+    const bool exploring = s.phase == Phase::InWorld || s.phase == Phase::Exploring;
     switch (s.phase) {
-    case Phase::NoPlayer: out.details = "In menus or loading"; break;
-    case Phase::Mounted: out.details = p.vehicle && !s.vehicle.empty() ? "Traveling in " + s.vehicle : "Traveling in a vehicle"; break;
-    case Phase::InWorld: out.details = "In Night City"; break;
-    case Phase::Menu: out.details = "Main menu"; break;
-    case Phase::Loading: out.details = "Loading Night City"; break;
-    case Phase::Exploring: out.details = "Exploring Night City"; break;
-    case Phase::Driving: out.details = p.vehicle && !s.vehicle.empty() ? "Driving " + s.vehicle : "Driving through Night City"; break;
-    case Phase::Combat: out.details = "In combat"; break;
-    case Phase::Pursuit:
-        out.details = "Evading NCPD";
-        if (p.heat && s.heat && *s.heat == 5) out.details = "Evading MaxTac";
-        if (p.heat && s.heat && *s.heat >= 1 && *s.heat <= 5) out.details += " - Heat " + std::to_string(*s.heat);
-        break;
-    default: out.details = "Playing Cyberpunk 2077"; break;
+    case Phase::NoPlayer: out.details = "In menus or loading"; return out;
+    case Phase::Menu: out.details = "Main menu"; return out;
+    case Phase::Loading: out.details = "Loading Night City"; return out;
+    case Phase::Unknown: out.details = "Playing Cyberpunk 2077"; return out;
+    case Phase::Mounted: out.details = "Traveling through Night City"; break;
+    case Phase::Driving: out.details = "Cruising through Night City"; break;
+    case Phase::Combat: out.details = "Engaged in combat"; break;
+    case Phase::Pursuit: out.details = heat == 5 ? "Surviving MaxTac" : "Wanted by NCPD"; break;
+    default: out.details = location.empty() || minimal ? "Exploring Night City" : "Exploring " + location; break;
     }
-    // Never carry gameplay fields into menus, loading, or unknown states.
-    if (s.phase == Phase::Menu || s.phase == Phase::Loading || s.phase == Phase::Unknown || s.phase == Phase::NoPlayer) return out;
-    if (p.district) append(out.state, s.district);
-    if (p.progression && s.level && *s.level > 0) append(out.state, "Level " + std::to_string(*s.level));
-    if (p.progression && s.streetCred && *s.streetCred >= 0) append(out.state, "Street Cred " + std::to_string(*s.streetCred));
-    if (p.progression) append(out.state, s.lifePath);
-    if (p.quest) append(out.state, s.quest);
+    if (minimal) {
+        if (pursuit) out.state = wanted(heat, p.stars);
+    } else {
+        if (pursuit) append(out.state, wanted(heat, p.stars));
+        if (traveling) append(out.state, vehicle);
+        if (!exploring) append(out.state, location);
+        if (p.progression && (exploring || detailed)) {
+            if (p.lifePath) append(out.state, s.lifePath);
+            if (p.level && s.level && *s.level > 0) append(out.state, "Level " + std::to_string(*s.level));
+            if (detailed && p.streetCred && s.streetCred && *s.streetCred >= 0)
+                append(out.state, "Street Cred " + std::to_string(*s.streetCred));
+        }
+        if (p.quest && detailed) append(out.state, s.quest);
+    }
     out.details = bounded(std::move(out.details));
     out.state = bounded(std::move(out.state));
     return out;

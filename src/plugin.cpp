@@ -3,6 +3,7 @@
 #include <discordpp.h>
 #include "presence.hpp"
 #include "game_state.hpp"
+#include "arc_settings.hpp"
 #include <chrono>
 #include <memory>
 #include <string>
@@ -15,7 +16,8 @@ std::unique_ptr<discordpp::Client> client;
 Clock::time_point nextUpdate{}, nextPublish{}, refreshAt{}, heartbeatAt{};
 std::uint64_t sampleCount = 0;
 std::optional<cprpc::Presence> lastSent;
-std::string lastDiagnostic;
+std::string lastDiagnostic, arcStatus;
+std::optional<cprpc::Privacy> lastPrivacy;
 unsigned generation = 0;
 unsigned requestNumber = 0;
 std::uint64_t startMs = 0;
@@ -46,6 +48,8 @@ bool enter(RED4ext::CGameApplication*) {
         requestNumber = 0;
         lastSent.reset();
         lastDiagnostic.clear();
+        lastPrivacy.reset();
+        arcStatus.clear();
         ++generation;
         log(true, ("CPRPC: local Discord client initialized; application_id=" + std::to_string(CPRPC_APPLICATION_ID)).c_str());
     } catch (...) { client.reset(); log(false,"CPRPC: initialization failed"); }
@@ -66,12 +70,33 @@ bool update(RED4ext::CGameApplication*) {
             log(true, ("CPRPC: heartbeat; samples=" + std::to_string(sampleCount) +
                 "; requests=" + std::to_string(requestNumber)).c_str());
         }
+        const auto arc = cprpc::readArcSettings();
+        if (arc.status != arcStatus) {
+            arcStatus = arc.status;
+            log(true, ("CPRPC: settings source: " + arcStatus).c_str());
+            if (arcStatus == "M1 Arc 1.1.0")
+                cprpc::arcLog("INFO", "CPRPC connected to M1 Arc 1.1.0");
+        }
+        const bool changed = !lastPrivacy || *lastPrivacy != arc.privacy;
+        lastPrivacy = arc.privacy;
+        if (!arc.privacy.enabled) {
+            if (changed || lastSent) {
+                ++generation;
+                client->ClearRichPresence();
+                lastSent.reset();
+                refreshAt = Clock::time_point{};
+                log(true, "CPRPC: disabled; presence cleared");
+                if (arcStatus == "M1 Arc 1.1.0") cprpc::arcLog("INFO", "Rich Presence disabled");
+            }
+            return false;
+        }
         const auto sample = cprpc::readGame();
         if (sample.diagnostic != lastDiagnostic) {
             lastDiagnostic = sample.diagnostic;
             log(true, ("CPRPC: state probe: " + lastDiagnostic).c_str());
         }
-        const auto presence = cprpc::format(sample.snapshot, {}, startMs);
+        const auto presence = cprpc::format(sample.snapshot, arc.privacy, startMs);
+        if (changed) refreshAt = Clock::time_point{};
         if (now < nextPublish || (lastSent == presence && now < refreshAt)) return false;
         nextPublish = now + std::chrono::seconds(15);
         refreshAt = now + std::chrono::seconds(60);
@@ -97,10 +122,12 @@ bool update(RED4ext::CGameApplication*) {
         assets.SetSmallText("CPRPC");
         activity.SetAssets(assets);
 #endif
-        discordpp::ActivityButton button;
-        button.SetLabel("CPRPC");
-        button.SetUrl("https://github.com/m1nsook/CPRPC");
-        activity.AddButton(button);
+        if (arc.privacy.projectLink) {
+            discordpp::ActivityButton button;
+            button.SetLabel("CPRPC");
+            button.SetUrl("https://github.com/m1nsook/CPRPC");
+            activity.AddButton(button);
+        }
         const auto requestGeneration = generation;
         const auto request = ++requestNumber;
         const auto sentAt = Clock::now();
@@ -115,6 +142,8 @@ bool update(RED4ext::CGameApplication*) {
                     std::to_string(static_cast<int>(result.Type())) +
                     "); periodic retry scheduled";
                 log(false, message.c_str());
+                // Callback is pumped on the game thread; mirror failures only.
+                if (arcStatus == "M1 Arc 1.1.0") cprpc::arcLog("WARNING", message.c_str());
                 // Keep the 15-second send floor; permit retry on the next sample.
                 refreshAt = Clock::time_point{};
             }
@@ -145,7 +174,7 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(RED4ext::v1::PluginHandle h,
 RED4EXT_C_EXPORT void RED4EXT_CALL Query(RED4ext::v1::PluginInfo* info) {
     info->name = L"CPRPC";
     info->author = L"MISO";
-    info->version = RED4EXT_V1_SEMVER(0,3,0);
+    info->version = RED4EXT_V1_SEMVER(0,4,0);
     info->runtime = RED4EXT_V1_RUNTIME_VERSION_LATEST;
     info->sdk = RED4EXT_V1_SDK_VERSION_CURRENT;
 }
