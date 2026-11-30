@@ -53,19 +53,6 @@
     }
   },
   {
-    "id": "projectLink",
-    "kind": "boolean",
-    "label": "Show Nexus Mods button on Discord",
-    "tab": "appearance",
-    "group": "Presentation",
-    "default": true,
-    "enabledWhen": {
-      "setting": "enabled",
-      "equals": true
-    },
-    "description": "Adds an optional CPRPC download-page button to your Discord Rich Presence. Does not affect the Nexus link in M1 Arc."
-  },
-  {
     "id": "district",
     "kind": "boolean",
     "label": "Show location",
