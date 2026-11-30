@@ -32,3 +32,5 @@
 - 0.4.0: M1 Arc 1.1.0 exact version integration using checked native global functions, data-only tabs and conditional rows, immersive/minimal/detailed formatting, privacy switches, stars/text, immediate disable and diagnostics. District getter/record/name stage diagnostics; actual district repair pending. No new dependencies. Existing Discord ID default unchanged.
 
 - 0.5.0: read-only district manager/record fallback, localization, vehicle radio and Radioport station/track, journal parent traversal and tracked quest title (opt-in). No dynamic artwork changes. Native verification pending.
+
+- 0.5.1: confirmed radio station and track for both sources, M1 Arc connection, pursuit and vehicle. District record present but name empty or unsupported; use verified gamedataDistrict enum, prefer localized names and strong parent getter. Quest reader now distinguishes every stage (manager, tracked entry, chain, signature, title invocation, localization). Accept known manager handle types and resolve localization keys. Log actual quest/district settings; no quest title in diagnostic chain. Runtime verification pending.

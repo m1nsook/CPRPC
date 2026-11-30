@@ -81,6 +81,10 @@ bool update(RED4ext::CGameApplication*) {
         }
         const bool changed = !lastPrivacy || *lastPrivacy != arc.privacy;
         lastPrivacy = arc.privacy;
+        if (changed) {
+            log(true, (std::string("CPRPC: settings applied; quest=") + (arc.privacy.quest ? "on" : "off") +
+                "; district=" + (arc.privacy.district ? "on" : "off")).c_str());
+        }
         if (!arc.privacy.enabled) {
             if (changed || lastSent) {
                 ++generation;
@@ -176,7 +180,7 @@ RED4EXT_C_EXPORT bool RED4EXT_CALL Main(RED4ext::v1::PluginHandle h,
 RED4EXT_C_EXPORT void RED4EXT_CALL Query(RED4ext::v1::PluginInfo* info) {
     info->name = L"CPRPC";
     info->author = L"MISO";
-    info->version = RED4EXT_V1_SEMVER(0,5,0);
+    info->version = RED4EXT_V1_SEMVER(0,5,1);
     info->runtime = RED4EXT_V1_RUNTIME_VERSION_LATEST;
     info->sdk = RED4EXT_V1_SDK_VERSION_CURRENT;
 }
