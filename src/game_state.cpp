@@ -162,6 +162,112 @@ std::string vehicleName(RED4ext::IScriptable* vehicle) {
     }
     return textMethod(vehicle, "GetDisplayName");
 }
+std::string localizedKey(RED4ext::IScriptable* ctx, RED4ext::CName key) {
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    auto* fn = rtti ? rtti->GetFunction(RED4ext::CName("GetLocalizedTextByKey")) : nullptr;
+    if (key.IsNone() || !fn || !fn->flags.isNative || !fn->flags.isStatic ||
+        fn->params.Size() != 1 || !fn->params[0] ||
+        !named(fn->params[0]->type, "CName", sizeof(key)) ||
+        !fn->returnType || !named(fn->returnType->type, "String", sizeof(RED4ext::CString))) return {};
+    RED4ext::CString value;
+    RED4ext::StackArgs_t args;
+    args.emplace_back(fn->params[0]->type, &key);
+    if (!RED4ext::ExecuteFunction(static_cast<void*>(ctx), fn, &value, args)) return {};
+    return cleanText(value);
+}
+std::string nameText(RED4ext::IScriptable* ctx, const char* methodName, bool scripted) {
+    auto key = scalar<RED4ext::CName>(ctx, methodName, "CName", scripted);
+    if (!key || key->IsNone()) return {};
+    auto text = localizedKey(ctx, *key);
+    if (!text.empty()) return text;
+    auto* raw = key->ToString();
+    if (!raw) return {};
+    // Permit readable station/track names but never expose internal identifiers.
+    std::string name(raw);
+    if (name.find(' ') == std::string::npos && name.find('.') == std::string::npos) return {};
+    if (name.find('_') != std::string::npos) return {};
+    return cleanText(RED4ext::CString(raw));
+}
+void readRadio(RED4ext::IScriptable* player, RED4ext::IScriptable* vehicle, GameSample& out) {
+    if (vehicle) {
+        const auto active = boolMethod(vehicle, "IsRadioReceiverActive");
+        out.diagnostic += std::string("; vehicleRadio=") + (active ? (*active ? "on" : "off") : "unavailable");
+        if (active && *active) {
+            out.snapshot.radio = nameText(vehicle, "GetRadioReceiverStationName", false);
+            out.snapshot.track = nameText(vehicle, "GetRadioReceiverTrackName", false);
+            return;
+        }
+    }
+    H radio;
+    if (handleMethod(player, "GetPocketRadio", "PocketRadio", radio, true) != Result::Present) {
+        out.diagnostic += "; radioport=unavailable"; return;
+    }
+    const auto active = boolMethod(radio.GetPtr(), "IsActive", true);
+    out.diagnostic += std::string("; radioport=") + (active ? (*active ? "on" : "off") : "unavailable");
+    if (active && *active) {
+        out.snapshot.radio = nameText(radio.GetPtr(), "GetStationName", true);
+        out.snapshot.track = nameText(radio.GetPtr(), "GetTrackName", true);
+    }
+}
+H handleProperty(RED4ext::IScriptable* obj, const char* property, const char* inner) {
+    auto* type = obj ? obj->GetType() : nullptr;
+    auto* prop = type ? type->GetProperty(RED4ext::CName(property)) : nullptr;
+    if (!prop || !strongType(prop->type, inner) ||
+        (prop->flags.inValueHolder && !obj->GetValueHolder())) return {};
+    auto result = prop->GetValue<H>(obj);
+    return objectIs(result.GetPtr(), inner) ? result : H{};
+}
+std::string districtName(RED4ext::IScriptable* record) {
+    auto raw = scalar<RED4ext::CString>(record, "LocalizedName", "String");
+    if (!raw) return {};
+    auto text = cleanText(*raw);
+    if (!text.empty()) return text;
+    if (!raw->Length() || raw->Length() > 512 || !raw->c_str()) return {};
+    return localizedKey(record, RED4ext::CName(raw->c_str()));
+}
+bool weakType(R* type, const char* inner) {
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    auto* cls = rtti ? rtti->GetClass(RED4ext::CName(inner)) : nullptr;
+    return cls && type && type->GetType() == RED4ext::rtti::ERTTIType::WeakHandle &&
+        type->GetSize() == sizeof(W) &&
+        static_cast<RED4ext::CRTTIWeakHandleType*>(type)->GetInnerType() == cls;
+}
+void readQuest(RED4ext::GameInstance* game, GameSample& out) {
+    auto* rtti = RED4ext::CRTTISystem::Get();
+    auto* cls = rtti ? rtti->GetClass(RED4ext::CName("gameJournalManager")) : nullptr;
+    auto* manager = cls ? game->GetSystem(cls) : nullptr;
+    H entry;
+    if (!objectIs(manager, "gameJournalManager") ||
+        handleMethod(manager, "GetTrackedEntry", "gameJournalEntry", entry) != Result::Present) {
+        out.diagnostic += "; trackedQuest=none-or-unavailable"; return;
+    }
+    auto* parent = oneArg(manager, "GetParentEntry", false);
+    // A tracked entry may be an objective, phase or quest. Follow bounded parent chain.
+    for (unsigned i = 0; i < 8 && entry.GetPtr(); ++i) {
+        if (objectIs(entry.GetPtr(), "gameJournalQuest")) {
+            auto* title = oneArg(entry.GetPtr(), "GetTitle", false);
+            if (!title || !strongType(title->params[0]->type, "gameIJournalManager") ||
+                !named(title->returnType->type, "String", sizeof(RED4ext::CString))) break;
+            H managerRef(manager);
+            RED4ext::CString result;
+            RED4ext::StackArgs_t args;
+            args.emplace_back(title->params[0]->type, &managerRef);
+            if (RED4ext::ExecuteFunction(static_cast<void*>(entry.GetPtr()), title, &result, args))
+                out.snapshot.quest = cleanText(result);
+            break;
+        }
+        if (!parent || !weakType(parent->params[0]->type, "gameJournalEntry") ||
+            !weakType(parent->returnType->type, "gameJournalEntry")) break;
+        W child(entry), result;
+        RED4ext::StackArgs_t args;
+        args.emplace_back(parent->params[0]->type, &child);
+        if (!RED4ext::ExecuteFunction(static_cast<void*>(manager), parent, &result, args)) break;
+        auto next = result.Lock();
+        if (!next.GetPtr() || next.GetPtr() == entry.GetPtr() || !objectIs(next.GetPtr(), "gameJournalEntry")) break;
+        entry = std::move(next);
+    }
+    out.diagnostic += std::string("; trackedQuest=") + (out.snapshot.quest.empty() ? "unavailable" : "present");
+}
 void readWorld(RED4ext::GameInstance* game, H& player, GameSample& out) {
     auto* rtti = RED4ext::CRTTISystem::Get();
     auto* cls = rtti ? rtti->GetClass(RED4ext::CName("gameScriptableSystemsContainer")) : nullptr;
@@ -175,15 +281,23 @@ void readWorld(RED4ext::GameInstance* game, H& player, GameSample& out) {
         auto heat = scalar<std::uint32_t>(prevention.GetPtr(), "GetHeatStageAsInt", "Uint32", true);
         if (heat && *heat <= 5) out.snapshot.heat = static_cast<int>(*heat);
         H district, record, parent;
-        const auto dr = handleMethod(prevention.GetPtr(), "GetCurrentDistrict", "District", district, true);
-        const auto rr = dr == Result::Present ? handleMethod(district.GetPtr(), "GetDistrictRecord", "gamedataDistrict_Record", record, true) : Result::Unavailable;
+        auto dr = handleMethod(prevention.GetPtr(), "GetCurrentDistrict", "District", district, true);
+        if (dr != Result::Present) {
+            auto manager = handleProperty(prevention.GetPtr(), "m_districtManager", "DistrictManager");
+            if (manager.GetPtr()) dr = handleMethod(manager.GetPtr(), "GetCurrentDistrict", "District", district, true);
+        }
+        auto rr = dr == Result::Present ? handleMethod(district.GetPtr(), "GetDistrictRecord", "gamedataDistrict_Record", record, true) : Result::Unavailable;
+        if (rr != Result::Present && dr == Result::Present) {
+            record = handleProperty(district.GetPtr(), "m_districtRecord", "gamedataDistrict_Record");
+            if (record.GetPtr()) rr = Result::Present;
+        }
         auto resultName = [](Result result) { return result == Result::Present ? "present" : result == Result::Empty ? "empty" : "unsupported"; };
         out.diagnostic += std::string("; districtGetter=") + resultName(dr) + "; districtRecord=" + resultName(rr);
         if (rr == Result::Present) {
-            out.snapshot.district = textMethod(record.GetPtr(), "LocalizedName");
+            out.snapshot.district = districtName(record.GetPtr());
             out.diagnostic += std::string("; districtText=") + (out.snapshot.district.empty() ? "empty-or-unsupported" : "present");
             if (handleMethod(record.GetPtr(), "ParentDistrict", "gamedataDistrict_Record", parent) == Result::Present) {
-                auto main = textMethod(parent.GetPtr(), "LocalizedName");
+                auto main = districtName(parent.GetPtr());
                 if (!main.empty() && main != out.snapshot.district)
                     out.snapshot.district = out.snapshot.district.empty() ? main : main + " / " + out.snapshot.district;
             }
@@ -254,6 +368,10 @@ GameSample readGame() {
     if (vehicle == Result::Present) out.snapshot.vehicle = vehicleName(mounted.GetPtr());
     out.diagnostic += "; vehicleName=" + (out.snapshot.vehicle.empty() ? std::string("unavailable") : out.snapshot.vehicle);
     readWorld(game, player, out);
+    readRadio(p, vehicle == Result::Present ? mounted.GetPtr() : nullptr, out);
+    readQuest(game, out);
+    out.diagnostic += "; station=" + (out.snapshot.radio.empty() ? std::string("unavailable") : out.snapshot.radio) +
+        "; track=" + (out.snapshot.track.empty() ? std::string("unavailable") : out.snapshot.track);
     // Wanted level outranks combat and driving. Mounted is not necessarily driving.
     if (out.snapshot.heat && *out.snapshot.heat > 0) out.snapshot.phase = Phase::Pursuit;
     else if (combat && *combat) out.snapshot.phase = Phase::Combat;

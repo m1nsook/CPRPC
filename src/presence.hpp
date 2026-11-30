@@ -7,7 +7,7 @@ namespace cprpc {
 enum class Phase { Unknown, Menu, Loading, Exploring, Driving, Combat, Pursuit, NoPlayer, Mounted, InWorld };
 struct Snapshot {
     Phase phase = Phase::Unknown;
-    std::string district, vehicle, quest, lifePath;
+    std::string district, vehicle, quest, lifePath, radio, track;
     std::optional<int> level, streetCred, heat;
 };
 enum class Style { Immersive, Minimal, Detailed };
@@ -15,6 +15,7 @@ struct Privacy {
     bool enabled = true, district = true, vehicle = true, quest = false;
     bool progression = true, heat = true, timer = true;
     bool level = true, streetCred = true, lifePath = true, stars = true, projectLink = true;
+    bool radio = true, track = true;
     Style style = Style::Immersive;
     bool operator==(const Privacy&) const = default;
 };

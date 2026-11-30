@@ -135,5 +135,44 @@
       "setting": "enabled",
       "equals": true
     }
+  },
+  {
+    "id": "radio",
+    "kind": "boolean",
+    "label": "Show active radio station",
+    "description": "Show the vehicle radio or Radioport while listening.",
+    "default": true,
+    "tab": "privacy",
+    "group": "Gameplay",
+    "enabledWhen": {
+      "setting": "enabled",
+      "equals": true
+    }
+  },
+  {
+    "id": "track",
+    "kind": "boolean",
+    "label": "Show current track",
+    "description": "Only shows track information when available.",
+    "default": true,
+    "tab": "privacy",
+    "group": "Gameplay",
+    "enabledWhen": {
+      "setting": "radio",
+      "equals": true
+    }
+  },
+  {
+    "id": "quest",
+    "kind": "boolean",
+    "label": "Show tracked quest",
+    "description": "May reveal story spoilers to other Discord users.",
+    "default": false,
+    "tab": "privacy",
+    "group": "Gameplay",
+    "enabledWhen": {
+      "setting": "enabled",
+      "equals": true
+    }
   }
 ]
