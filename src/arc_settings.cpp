@@ -57,10 +57,12 @@ ArcSettings readArcSettings() {
     }
     out.status = "M1 Arc 1.1.0";
     out.privacy.enabled = enabled == "true";
+    bool complete = true;
     auto boolean = [&](const char* key, bool& dest) {
         const auto value = json(ctx, get, key);
         if (value == "true") dest = true;
         else if (value == "false") dest = false;
+        else complete = false;
     };
     boolean("timer", out.privacy.timer);
     boolean("district", out.privacy.district);
@@ -73,7 +75,11 @@ ArcSettings readArcSettings() {
     const auto style = json(ctx, get, "style");
     if (style == "\"Minimal\"") out.privacy.style = Style::Minimal;
     else if (style == "\"Detailed\"") out.privacy.style = Style::Detailed;
-    out.privacy.stars = json(ctx, get, "wantedStyle") != "\"Text\"";
+    else if (style != "\"Immersive\"") complete = false;
+    const auto wanted = json(ctx, get, "wantedStyle");
+    if (wanted == "\"Text\"") out.privacy.stars = false;
+    else if (wanted != "\"Stars\"") complete = false;
+    if (!complete) out.status = "M1 Arc 1.1.0: incomplete settings";
     return out;
 }
 void arcLog(const char* severity, const char* message) {

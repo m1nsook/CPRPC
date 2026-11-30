@@ -70,7 +70,9 @@ bool update(RED4ext::CGameApplication*) {
             log(true, ("CPRPC: heartbeat; samples=" + std::to_string(sampleCount) +
                 "; requests=" + std::to_string(requestNumber)).c_str());
         }
-        const auto arc = cprpc::readArcSettings();
+        auto arc = cprpc::readArcSettings();
+        // Never silently re-enable sharing if the optional framework temporarily loses its settings.
+        if (arc.status != "M1 Arc 1.1.0" && lastPrivacy) arc.privacy = *lastPrivacy;
         if (arc.status != arcStatus) {
             arcStatus = arc.status;
             log(true, ("CPRPC: settings source: " + arcStatus).c_str());
