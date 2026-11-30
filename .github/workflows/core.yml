@@ -1,0 +1,19 @@
+name: Core tests
+on:
+  pull_request:
+    paths:
+      - 'src/presence.*'
+      - 'tests/**'
+      - 'CMakeLists.txt'
+      - '.github/workflows/core.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
