@@ -20,6 +20,8 @@ struct Privacy {
     bool progression = true, heat = true, timer = true;
     bool level = true, streetCred = true, lifePath = true, stars = true;
     bool radio = true, track = true;
+    bool emojis = true, vehicleCategory = true, subdistrict = true, activity = true;
+    std::string language; // Empty = automatic game language.
     Style style = Style::Immersive;
     bool operator==(const Privacy&) const = default;
 };

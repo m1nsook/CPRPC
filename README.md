@@ -23,7 +23,7 @@ Version 1.0.1 · Cyberpunk 2077 2.50 · Windows x64
 
 ## Updating from 1.0.0
 
-Close the game and replace only `red4ext/plugins/CPRPC/CPRPC.dll`. The existing M1 Arc 1.1.0 manifest and Discord runtime are unchanged. The default application ID is now the official Cyberpunk 2077 Discord application ID (`787443973538971748`). Rebuilding the DLL still requires the existing Discord SDK.
+Close the game and extract the complete updated package, overwriting `CPRPC.dll` and CPRPC's own `mod.json` and `settings.json`. M1 Arc itself remains at 1.1.0 and the Discord runtime is unchanged. Existing setting IDs are preserved. The default application ID is now the official Cyberpunk 2077 Discord application ID (`787443973538971748`). Rebuilding the DLL still requires the existing Discord SDK.
 
 ## Installation
 
@@ -31,11 +31,11 @@ Download the release ZIP from [Nexus Mods](https://www.nexusmods.com/cyberpunk20
 
 ## Development status
 
-Gameplay readers and M1 Arc integration have been tested during 0.5.x development. Missing values are omitted. The final 1.0.0 package still needs a clean native build and smoke test. See [verified script signatures](docs/game-api.md).
+Gameplay readers and M1 Arc integration have been tested during 0.5.x development. Missing values are omitted. The 1.0.1 package still needs a clean native build and smoke test. See [verified script signatures](docs/game-api.md).
 
 ## M1 Arc 1.1.0 (optional)
 
-CPRPC includes a data-only settings manifest for M1 Arc 1.1.0. The native plugin dynamically resolves the existing global RTTI API. Without the matching framework or registered manifest, CPRPC uses immersive defaults. General, Appearance and Privacy tabs control the active presence. Changes are polled every two seconds; Discord sends remain limited to once every 15 seconds except clearing when disabled. M1 Arc's existing diagnostics viewer receives connection and failure messages. Minimal hides character and location details; Detailed includes all enabled character stats. Quest titles are off by default to avoid spoilers.
+CPRPC includes a data-only settings manifest for M1 Arc 1.1.0. The native plugin dynamically resolves the existing global RTTI API. Without the matching framework or registered manifest, CPRPC uses immersive defaults. General, Appearance and Privacy tabs control the active presence. New Appearance controls: Show emojis, Rich Presence language (Automatic or one of 19 languages), and Show vehicle category icon. New Privacy controls: Show subdistrict and Show activity status (also hides wanted level when off). Existing 1.0.0 manifests remain usable with defaults for missing new controls. Changes are polled every two seconds; Discord sends remain limited to once every 15 seconds except clearing when disabled. M1 Arc's existing diagnostics viewer receives connection and failure messages. Minimal hides character and location details; Detailed includes all enabled character stats. Quest titles are off by default to avoid spoilers.
 
 ## Build
 
@@ -55,7 +55,7 @@ For the native plugin, install Visual Studio 2022 Build Tools (Desktop developme
 2. Select the **CPRPC Windows x64 Release** configure preset.
 3. Choose **Project > Delete Cache and Reconfigure** if you previously configured a core-only build.
 4. Choose **Build > Build All**.
-5. Copy the contents of `out/build/windows-x64-release/package/Release/` into the Cyberpunk 2077 game root. This directory contains both DLLs and the license notices. No script is necessary.
+5. Copy the contents of `out/build/windows-x64-release/package/Release/` into the Cyberpunk 2077 game root. This directory contains both DLLs, the license notices and the updated CPRPC M1 Arc JSON files. Build All refreshes the manifest even when the native DLL does not need recompiling. No script is necessary.
 
 The Windows native preset explicitly enables the DLL. If CMake cannot locate the SDK, check that `vendor/include/discordpp.h` exists and the other SDK files are placed alongside it in their documented subdirectories.
 

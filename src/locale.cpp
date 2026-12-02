@@ -56,6 +56,28 @@ std::string normalizeLocale(std::string_view locale) {
         if (code == entry.name || (code.size() == 2 && entry.name.substr(0, 2) == code)) return std::string(entry.name);
     return {};
 }
+std::string localeChoice(std::string_view choice) {
+    if (choice == "English") return "en-us";
+    if (choice == "Polish") return "pl-pl";
+    if (choice == "Korean") return "ko-kr";
+    if (choice == "Japanese") return "ja-jp";
+    if (choice == "German") return "de-de";
+    if (choice == "French") return "fr-fr";
+    if (choice == "Italian") return "it-it";
+    if (choice == "Spanish (Spain)") return "es-es";
+    if (choice == "Spanish (Latin America)") return "es-mx";
+    if (choice == "Portuguese (Brazil)") return "pt-br";
+    if (choice == "Russian") return "ru-ru";
+    if (choice == "Ukrainian") return "uk-ua";
+    if (choice == "Czech") return "cs-cz";
+    if (choice == "Hungarian") return "hu-hu";
+    if (choice == "Turkish") return "tr-tr";
+    if (choice == "Arabic") return "ar-ar";
+    if (choice == "Chinese (Simplified)") return "zh-cn";
+    if (choice == "Chinese (Traditional)") return "zh-tw";
+    if (choice == "Thai") return "th-th";
+    return {}; // Automatic, absent or invalid choice
+}
 std::string_view localized(std::string_view locale, Label label) {
     auto code = normalizeLocale(locale);
     auto index = static_cast<size_t>(label);

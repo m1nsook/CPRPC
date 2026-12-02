@@ -37,6 +37,67 @@
     }
   },
   {
+    "id": "emojis",
+    "kind": "boolean",
+    "label": "Show emojis",
+    "description": "Display emoji icons next to Rich Presence text. Wanted stars are controlled separately.",
+    "default": true,
+    "tab": "appearance",
+    "group": "Presentation",
+    "enabledWhen": {
+      "setting": "enabled",
+      "equals": true
+    }
+  },
+  {
+    "id": "language",
+    "kind": "choice",
+    "label": "Rich Presence language",
+    "description": "Automatic follows the saved game subtitle language. This changes CPRPC labels, not game-provided names.",
+    "default": "Automatic",
+    "choices": [
+      "Automatic",
+      "English",
+      "Polish",
+      "Korean",
+      "Japanese",
+      "German",
+      "French",
+      "Italian",
+      "Spanish (Spain)",
+      "Spanish (Latin America)",
+      "Portuguese (Brazil)",
+      "Russian",
+      "Ukrainian",
+      "Czech",
+      "Hungarian",
+      "Turkish",
+      "Arabic",
+      "Chinese (Simplified)",
+      "Chinese (Traditional)",
+      "Thai"
+    ],
+    "tab": "appearance",
+    "group": "Presentation",
+    "enabledWhen": {
+      "setting": "enabled",
+      "equals": true
+    }
+  },
+  {
+    "id": "vehicleCategory",
+    "kind": "boolean",
+    "label": "Show vehicle category icon",
+    "description": "Use car, motorcycle or AV icons when recognized; otherwise use a generic vehicle icon.",
+    "default": true,
+    "tab": "appearance",
+    "group": "Presentation",
+    "enabledWhen": {
+      "setting": "emojis",
+      "equals": true
+    }
+  },
+  {
     "id": "wantedStyle",
     "kind": "choice",
     "label": "Wanted level style",
@@ -62,6 +123,20 @@
     "enabledWhen": {
       "setting": "enabled",
       "equals": true
+    },
+    "description": "Master location toggle for both district and subdistrict."
+  },
+  {
+    "id": "subdistrict",
+    "kind": "boolean",
+    "label": "Show subdistrict",
+    "description": "Show the smaller district when location sharing is enabled.",
+    "default": true,
+    "tab": "privacy",
+    "group": "Gameplay",
+    "enabledWhen": {
+      "setting": "district",
+      "equals": true
     }
   },
   {
@@ -77,6 +152,19 @@
     }
   },
   {
+    "id": "activity",
+    "kind": "boolean",
+    "label": "Show activity status",
+    "description": "Display driving, combat, pursuit and other activity labels. Turning this off also hides wanted stars/text; other enabled fields remain visible.",
+    "default": true,
+    "tab": "privacy",
+    "group": "Gameplay",
+    "enabledWhen": {
+      "setting": "enabled",
+      "equals": true
+    }
+  },
+  {
     "id": "heat",
     "kind": "boolean",
     "label": "Show wanted level",
@@ -84,9 +172,10 @@
     "group": "Gameplay",
     "default": true,
     "enabledWhen": {
-      "setting": "enabled",
+      "setting": "activity",
       "equals": true
-    }
+    },
+    "description": "Show wanted stars or text when activity sharing is enabled."
   },
   {
     "id": "level",

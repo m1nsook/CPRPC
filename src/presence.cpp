@@ -22,8 +22,9 @@ void append(std::string& line, std::string_view item) {
         line += separator; line += item;
     }
 }
-std::string tagged(std::string_view emoji, std::string_view value) {
+std::string tagged(bool enabled, std::string_view emoji, std::string_view value) {
     if (value.empty()) return {};
+    if (!enabled) return std::string(value);
     return std::string(emoji) + " " + std::string(value);
 }
 std::string_view vehicleIcon(VehicleKind kind) {
@@ -47,48 +48,55 @@ std::optional<Presence> format(const Snapshot& s, const Privacy& p, std::uint64_
     if (!p.enabled) return std::nullopt;
     Presence out;
     out.startMs = p.timer ? startMs : 0;
-    auto t = [&](Label label) { return localized(s.locale, label); };
+    auto t = [&](Label label) { return localized(p.language.empty() ? s.locale : p.language, label); };
+    auto tag = [&](std::string_view emoji, std::string_view value) { return tagged(p.emojis, emoji, value); };
+    const auto category = p.vehicleCategory ? vehicleIcon(s.vehicleKind) : std::string_view("🚘");
     const bool minimal = p.style == Style::Minimal;
     const bool detailed = p.style == Style::Detailed;
     const bool traveling = s.phase == Phase::Mounted || s.phase == Phase::Driving;
     const bool pursuit = s.phase == Phase::Pursuit;
     const bool exploring = s.phase == Phase::InWorld || s.phase == Phase::Exploring;
-    const auto heat = p.heat && s.heat ? *s.heat : 0;
+    const auto heat = p.activity && p.heat && s.heat ? *s.heat : 0;
     const auto location = p.district && !minimal ? s.district : std::string{};
-    const auto subdistrict = p.district && !minimal && s.subdistrict != location ? s.subdistrict : std::string{};
-    switch (s.phase) {
-    case Phase::NoPlayer: out.details = tagged("🎮", t(Label::NoPlayer)); return out;
-    case Phase::Menu: out.details = tagged("🎮", t(Label::Menu)); return out;
-    case Phase::Loading: out.details = tagged("⏳", t(Label::Loading)); return out;
-    case Phase::Unknown: out.details = tagged("🎮", t(Label::Playing)); return out;
-    case Phase::Mounted: out.details = tagged(s.passengerConfirmed ? "🚕" : "🚘", t(s.passengerConfirmed ? Label::Passenger : Label::Traveling)); break;
-    case Phase::Driving: out.details = tagged(p.vehicle && !minimal ? vehicleIcon(s.vehicleKind) : "🚘", t(Label::Driving)); break;
-    case Phase::Combat: out.details = tagged("🔫", t(Label::Conflict)); break;
-    case Phase::Pursuit: out.details = tagged(heat == 5 ? "⚠️" : "🚨", t(heat == 5 ? Label::MaxTac : Label::Pursuit)); break;
-    default: out.details = location.empty() && subdistrict.empty() ? tagged("🚶", t(Label::Exploring)) : std::string{}; break;
+    const auto subdistrict = p.district && p.subdistrict && !minimal && s.subdistrict != location ? s.subdistrict : std::string{};
+    if (!p.activity) {
+        if (s.phase == Phase::NoPlayer || s.phase == Phase::Menu || s.phase == Phase::Loading || s.phase == Phase::Unknown) {
+            out.details = tag("🎮", t(Label::Playing)); return out;
+        }
+        if (location.empty() && subdistrict.empty()) out.details = tag("🎮", t(Label::Playing));
+    } else switch (s.phase) {
+    case Phase::NoPlayer: out.details = tag("🎮", t(Label::NoPlayer)); return out;
+    case Phase::Menu: out.details = tag("🎮", t(Label::Menu)); return out;
+    case Phase::Loading: out.details = tag("⏳", t(Label::Loading)); return out;
+    case Phase::Unknown: out.details = tag("🎮", t(Label::Playing)); return out;
+    case Phase::Mounted: out.details = tag(s.passengerConfirmed ? "🚕" : "🚘", t(s.passengerConfirmed ? Label::Passenger : Label::Traveling)); break;
+    case Phase::Driving: out.details = tag(p.vehicle && !minimal ? category : "🚘", t(Label::Driving)); break;
+    case Phase::Combat: out.details = tag("🔫", t(Label::Conflict)); break;
+    case Phase::Pursuit: out.details = tag(heat == 5 ? "⚠️" : "🚨", t(heat == 5 ? Label::MaxTac : Label::Pursuit)); break;
+    default: out.details = location.empty() && subdistrict.empty() ? tag("🚶", t(Label::Exploring)) : std::string{}; break;
     }
-    if (exploring && location.empty() && subdistrict.empty()) append(out.details, tagged("🌃", t(Label::NightCity)));
-    if (pursuit) append(out.details, wanted(heat, p.stars, t(Label::Wanted)));
+    if (p.activity && exploring && location.empty() && subdistrict.empty()) append(out.details, tag("🌃", t(Label::NightCity)));
+    if (p.activity && pursuit) append(out.details, wanted(heat, p.stars, t(Label::Wanted)));
     if (!minimal) {
-        append(out.details, tagged("🗺️", location));
-        append(out.details, tagged("📍", subdistrict));
-        if (traveling && p.vehicle) append(out.state, tagged(vehicleIcon(s.vehicleKind), s.vehicle));
+        append(out.details, tag("🗺️", location));
+        append(out.details, tag("📍", subdistrict));
+        if (traveling && p.vehicle) append(out.state, tag(category, s.vehicle));
         const bool listening = p.radio && (!s.radio.empty() || (p.track && !s.track.empty()));
         if (!pursuit && s.phase != Phase::Combat && listening) {
-            append(out.state, tagged("📻", s.radio));
-            if (p.track && s.track != s.radio) append(out.state, tagged("🎵", s.track));
+            append(out.state, tag("📻", s.radio));
+            if (p.track && s.track != s.radio) append(out.state, tag("🎵", s.track));
         }
         const bool questShown = p.quest && !s.quest.empty() && (exploring || detailed);
-        if (questShown && !pursuit && s.phase != Phase::Combat) append(out.state, tagged("📋", s.quest));
+        if (questShown && !pursuit && s.phase != Phase::Combat) append(out.state, tag("📋", s.quest));
         if (p.progression && (detailed || (exploring && !listening && !questShown))) {
             if (p.lifePath) {
-                if (s.lifePath == "Corpo") append(out.state, tagged("💼", t(Label::Corpo)));
-                else if (s.lifePath == "Streetkid") append(out.state, tagged("💸", t(Label::Streetkid)));
-                else if (s.lifePath == "Nomad") append(out.state, tagged("🏜️", t(Label::Nomad)));
+                if (s.lifePath == "Corpo") append(out.state, tag("💼", t(Label::Corpo)));
+                else if (s.lifePath == "Streetkid") append(out.state, tag("💸", t(Label::Streetkid)));
+                else if (s.lifePath == "Nomad") append(out.state, tag("🏜️", t(Label::Nomad)));
             }
-            if (p.level && s.level && *s.level > 0) append(out.state, tagged("📊", std::string(t(Label::Level)) + " " + std::to_string(*s.level)));
+            if (p.level && s.level && *s.level > 0) append(out.state, tag("📊", std::string(t(Label::Level)) + " " + std::to_string(*s.level)));
             if (detailed && p.streetCred && s.streetCred && *s.streetCred >= 0)
-                append(out.state, tagged("⭐", std::string(t(Label::Cred)) + " " + std::to_string(*s.streetCred)));
+                append(out.state, tag("⭐", std::string(t(Label::Cred)) + " " + std::to_string(*s.streetCred)));
         }
     }
     out.details = bounded(std::move(out.details));

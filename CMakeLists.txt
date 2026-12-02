@@ -93,6 +93,11 @@ if(CPRPC_BUILD_PLUGIN)
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${DISCORD_NOTICES}" "${CPRPC_PACKAGE_DIR}/red4ext/plugins/CPRPC/Discord-License-Notices.txt"
         COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/integration/m1arc/m1nsook.cprpc" "${CPRPC_PACKAGE_DIR}/red4ext/plugins/m1arc/mods/m1nsook.cprpc"
         VERBATIM)
+    # Build All must refresh integration files even when the DLL is already up to date.
+    add_custom_target(cprpc_package_manifest ALL
+        COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/integration/m1arc/m1nsook.cprpc" "${CPRPC_PACKAGE_DIR}/red4ext/plugins/m1arc/mods/m1nsook.cprpc"
+        DEPENDS CPRPC
+        VERBATIM)
     message(STATUS "CPRPC: native plugin enabled; output: ${CMAKE_BINARY_DIR}/package/<config>")
     install(DIRECTORY integration/m1arc/m1nsook.cprpc DESTINATION red4ext/plugins/m1arc/mods)
     install(TARGETS CPRPC RUNTIME DESTINATION red4ext/plugins/CPRPC)

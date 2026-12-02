@@ -33,7 +33,7 @@ Invoke-CMake --build $Build --config Release --parallel
 if ($LASTEXITCODE -ne 0) { throw 'CPRPC tests failed.' }
 if (Test-Path -LiteralPath $Stage) { Remove-Item -LiteralPath $Stage -Recurse -Force }
 Invoke-CMake --install $Build --config Release --prefix $Stage
-foreach ($File in @('red4ext/plugins/CPRPC/CPRPC.dll','bin/x64/discord_partner_sdk.dll','red4ext/plugins/CPRPC/Discord-License-Notices.txt')) {
+foreach ($File in @('red4ext/plugins/CPRPC/CPRPC.dll','bin/x64/discord_partner_sdk.dll','red4ext/plugins/CPRPC/Discord-License-Notices.txt','red4ext/plugins/m1arc/mods/m1nsook.cprpc/mod.json','red4ext/plugins/m1arc/mods/m1nsook.cprpc/settings.json')) {
     if (-not (Test-Path -LiteralPath (Join-Path $Stage $File) -PathType Leaf)) {
         throw "Missing packaged file: $File"
     }
