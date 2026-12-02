@@ -22,7 +22,8 @@
     "enabledWhen": {
       "setting": "enabled",
       "equals": true
-    }
+    },
+    "description": "Immersive: one prioritized activity and location. Minimal: activity only. Detailed: additional enabled information."
   },
   {
     "id": "timer",
@@ -217,7 +218,7 @@
     "id": "radio",
     "kind": "boolean",
     "label": "Show active radio station",
-    "description": "Show the vehicle radio or Radioport while listening.",
+    "description": "In Immersive mode, radio takes priority over vehicles and quests, but not combat or pursuit.",
     "default": true,
     "tab": "privacy",
     "group": "Gameplay",
@@ -230,7 +231,7 @@
     "id": "track",
     "kind": "boolean",
     "label": "Show current track",
-    "description": "Only shows track information when available.",
+    "description": "Show the current track instead of the station in Immersive mode when available; Detailed may show both.",
     "default": true,
     "tab": "privacy",
     "group": "Gameplay",
