@@ -1,4 +1,5 @@
 #include "arc_settings.hpp"
+#include "locale.hpp"
 #include <RED4ext/RED4ext.hpp>
 #include <RED4ext/GameEngine.hpp>
 #include <RED4ext/Scripting/Utils.hpp>
@@ -78,6 +79,19 @@ ArcSettings readArcSettings() {
     out.privacy.radio = radio != "false";
     const auto track = json(ctx, get, "track");
     out.privacy.track = track != "false";
+    // Optional 1.0.1 fields: keep the original manifest compatible.
+    auto optionalBoolean = [&](const char* key, bool& dest) {
+        const auto value = json(ctx, get, key);
+        if (value == "true") dest = true;
+        else if (value == "false") dest = false;
+    };
+    optionalBoolean("emojis", out.privacy.emojis);
+    optionalBoolean("vehicleCategory", out.privacy.vehicleCategory);
+    optionalBoolean("subdistrict", out.privacy.subdistrict);
+    optionalBoolean("activity", out.privacy.activity);
+    const auto language = json(ctx, get, "language");
+    if (language.size() >= 2 && language.front() == '"' && language.back() == '"')
+        out.privacy.language = localeChoice(std::string_view(language).substr(1, language.size()-2));
     const auto style = json(ctx, get, "style");
     if (style == "\"Minimal\"") out.privacy.style = Style::Minimal;
     else if (style == "\"Detailed\"") out.privacy.style = Style::Detailed;

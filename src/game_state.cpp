@@ -1,4 +1,9 @@
 #include "game_state.hpp"
+#include "locale.hpp"
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <RED4ext/RED4ext.hpp>
 #include <string_view>
 #include <RED4ext/GameEngine.hpp>
@@ -12,6 +17,28 @@ namespace {
 using H = RED4ext::Handle<RED4ext::IScriptable>;
 using W = RED4ext::WeakHandle<RED4ext::IScriptable>;
 enum class Result { Unavailable, Empty, Present };
+// Read only the saved game preference, never write or require a framework.
+// Cached by file modification time; retain last successful value during rewrites.
+std::string gameLocale() {
+    static std::string current = "en-us";
+    static std::filesystem::file_time_type last{};
+    static bool loaded = false;
+    const auto* local = _wgetenv(L"LOCALAPPDATA");
+    if (!local || !*local) return current;
+    const auto path = std::filesystem::path(local) / L"CD Projekt Red" / L"Cyberpunk 2077" / L"UserSettings.json";
+    std::error_code ec;
+    auto stamp = std::filesystem::last_write_time(path, ec);
+    if (ec || (loaded && stamp == last)) return current;
+    auto size = std::filesystem::file_size(path, ec);
+    if (ec || size == 0 || size > 2 * 1024 * 1024) return current;
+    std::ifstream input(path, std::ios::binary);
+    if (!input) return current;
+    std::string json(static_cast<size_t>(size), '\0');
+    if (!input.read(json.data(), static_cast<std::streamsize>(size))) return current;
+    auto locale = settingsLocale(json);
+    if (!locale.empty()) { current = std::move(locale); last = stamp; loaded = true; }
+    return current;
+}
 
 RED4ext::CBaseFunction* method(RED4ext::IScriptable* instance, const char* name, bool allowScript = false) {
     auto* type = instance ? instance->GetType() : nullptr;
@@ -440,7 +467,7 @@ void readWorld(RED4ext::GameInstance* game, H& player, GameSample& out) {
                 std::string parentDiagnostic;
                 auto main = districtName(parent.GetPtr(), parentDiagnostic);
                 if (!main.empty() && main != out.snapshot.district)
-                    out.snapshot.district = out.snapshot.district.empty() ? main : main + " / " + out.snapshot.district;
+                    { out.snapshot.subdistrict = out.snapshot.district; out.snapshot.district = main; }
             }
         }
     }
@@ -472,6 +499,7 @@ void readWorld(RED4ext::GameInstance* game, H& player, GameSample& out) {
 }
 GameSample readGame() {
     GameSample out;
+    out.snapshot.locale = gameLocale();
     auto* engine = RED4ext::CGameEngine::Get();
     auto* rtti = RED4ext::CRTTISystem::Get();
     if (!engine || !engine->framework || !rtti) {
@@ -506,7 +534,14 @@ GameSample readGame() {
         "; mounted=" + (vehicle == Result::Present ? "yes" :
             vehicle == Result::Empty ? "no" : "unavailable") +
         "; driver=" + (driver ? (*driver ? "yes" : "no") : "unavailable");
-    if (vehicle == Result::Present) out.snapshot.vehicle = vehicleName(mounted.GetPtr());
+    if (vehicle == Result::Present) {
+        out.snapshot.passengerConfirmed = driver.has_value() && !*driver;
+        auto* v = mounted.GetPtr();
+        out.snapshot.vehicle = vehicleName(v);
+        if (objectIs(v, "vehicleBikeBaseObject")) out.snapshot.vehicleKind = VehicleKind::Motorcycle;
+        else if (objectIs(v, "vehicleAVBaseObject")) out.snapshot.vehicleKind = VehicleKind::AirVehicle;
+        else if (objectIs(v, "vehicleCarBaseObject")) out.snapshot.vehicleKind = VehicleKind::Car;
+    }
     out.diagnostic += "; vehicleName=" + (out.snapshot.vehicle.empty() ? std::string("unavailable") : out.snapshot.vehicle);
     readWorld(game, player, out);
     readRadio(p, vehicle == Result::Present ? mounted.GetPtr() : nullptr, out);

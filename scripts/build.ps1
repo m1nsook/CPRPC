@@ -27,13 +27,13 @@ foreach ($File in @('include/discordpp.h','include/cdiscord.h','lib/release/disc
     }
 }
 $ArtworkValue = if ($Artwork) { 'ON' } else { 'OFF' }
-Invoke-CMake -S $Root -B $Build -G 'Visual Studio 17 2022' -A x64 '-DCPRPC_BUILD_PLUGIN=ON' "-DDISCORD_SDK_ROOT=$Sdk" "-DCPRPC_ENABLE_ARTWORK=$ArtworkValue" '-DCPRPC_APPLICATION_ID=1577039914346881084'
+Invoke-CMake -S $Root -B $Build -G 'Visual Studio 17 2022' -A x64 '-DCPRPC_BUILD_PLUGIN=ON' "-DDISCORD_SDK_ROOT=$Sdk" "-DCPRPC_ENABLE_ARTWORK=$ArtworkValue" '-DCPRPC_APPLICATION_ID=787443973538971748'
 Invoke-CMake --build $Build --config Release --parallel
 & ctest --test-dir $Build -C Release --output-on-failure
 if ($LASTEXITCODE -ne 0) { throw 'CPRPC tests failed.' }
 if (Test-Path -LiteralPath $Stage) { Remove-Item -LiteralPath $Stage -Recurse -Force }
 Invoke-CMake --install $Build --config Release --prefix $Stage
-foreach ($File in @('red4ext/plugins/CPRPC/CPRPC.dll','bin/x64/discord_partner_sdk.dll','red4ext/plugins/CPRPC/Discord-License-Notices.txt')) {
+foreach ($File in @('red4ext/plugins/CPRPC/CPRPC.dll','bin/x64/discord_partner_sdk.dll','red4ext/plugins/CPRPC/Discord-License-Notices.txt','red4ext/plugins/m1arc/mods/m1nsook.cprpc/mod.json','red4ext/plugins/m1arc/mods/m1nsook.cprpc/settings.json')) {
     if (-not (Test-Path -LiteralPath (Join-Path $Stage $File) -PathType Leaf)) {
         throw "Missing packaged file: $File"
     }

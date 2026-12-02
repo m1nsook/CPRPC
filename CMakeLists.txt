@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.25)
-project(CPRPC VERSION 1.0.0 LANGUAGES CXX)
+project(CPRPC VERSION 1.0.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_library(cprpc_core STATIC src/presence.cpp)
+add_library(cprpc_core STATIC src/presence.cpp src/locale.cpp)
 target_include_directories(cprpc_core PUBLIC src)
 if(MSVC)
     target_compile_options(cprpc_core PUBLIC /utf-8)
@@ -23,7 +23,7 @@ if(NOT CPRPC_BUILD_PLUGIN)
 endif()
 option(CPRPC_ENABLE_ARTWORK "Enable registered night_city and cprpc Discord assets" OFF)
 set(DISCORD_SDK_ROOT "" CACHE PATH "Optional explicit Discord Social SDK root; auto-detected if empty")
-set(CPRPC_APPLICATION_ID "1577039914346881084" CACHE STRING "Public Discord application ID")
+set(CPRPC_APPLICATION_ID "787443973538971748" CACHE STRING "Public Discord application ID")
 if(CPRPC_BUILD_PLUGIN)
     if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
         message(FATAL_ERROR "CPRPC requires Windows x64 and MSVC")
@@ -92,6 +92,11 @@ if(CPRPC_BUILD_PLUGIN)
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${DISCORD_RUNTIME}" "${CPRPC_PACKAGE_DIR}/bin/x64/discord_partner_sdk.dll"
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${DISCORD_NOTICES}" "${CPRPC_PACKAGE_DIR}/red4ext/plugins/CPRPC/Discord-License-Notices.txt"
         COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/integration/m1arc/m1nsook.cprpc" "${CPRPC_PACKAGE_DIR}/red4ext/plugins/m1arc/mods/m1nsook.cprpc"
+        VERBATIM)
+    # Build All must refresh integration files even when the DLL is already up to date.
+    add_custom_target(cprpc_package_manifest ALL
+        COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/integration/m1arc/m1nsook.cprpc" "${CPRPC_PACKAGE_DIR}/red4ext/plugins/m1arc/mods/m1nsook.cprpc"
+        DEPENDS CPRPC
         VERBATIM)
     message(STATUS "CPRPC: native plugin enabled; output: ${CMAKE_BINARY_DIR}/package/<config>")
     install(DIRECTORY integration/m1arc/m1nsook.cprpc DESTINATION red4ext/plugins/m1arc/mods)

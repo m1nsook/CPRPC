@@ -18,6 +18,7 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CPRPC_BUILD_PLUGIN": "ON",
+        "CPRPC_APPLICATION_ID": "787443973538971748",
         "BUILD_TESTING": "ON"
       }
     }
