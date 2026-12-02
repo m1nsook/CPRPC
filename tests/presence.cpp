@@ -1,44 +1,64 @@
 #include "presence.hpp"
+#include "locale.hpp"
 #include <iostream>
 #include <cstdlib>
+#include <array>
 void check(bool value, const char* message) { if (!value) { std::cerr << message << '\n'; std::exit(1); } }
 int main() {
  using namespace cprpc;
- Snapshot s; s.phase=Phase::Driving; s.district="Watson"; s.vehicle="Caliburn";
+ Snapshot s; s.phase=Phase::Driving; s.district="Watson"; s.subdistrict="Little China"; s.vehicle="Caliburn"; s.vehicleKind=VehicleKind::Car;
  s.level=60; s.streetCred=50; s.lifePath="Corpo"; s.quest="Spoiler";
  Privacy p;
  auto r=format(s,p,123);
- check(r && r->details=="Cruising through Watson" && r->state=="Caliburn", "immersive driving");
+ check(r && r->details=="🚗 Driving · 🗺️ Watson · 📍 Little China" && r->state=="🚗 Caliburn", "immersive driving");
  check(r->startMs==123,"timer");
+ s.vehicleKind=VehicleKind::Motorcycle;
+ check(format(s,p,123)->state=="🏍️ Caliburn","motorcycle icon");
  s.phase=Phase::InWorld;
- check(format(s,p,123)->state=="Corpo · Level 60","immersive character");
+ check(format(s,p,123)->state=="💼 Corpo · 📊 Level 60","immersive character");
  p.style=Style::Detailed;
- check(format(s,p,123)->state=="Corpo · Level 60 · Street Cred 50","detailed character");
+ check(format(s,p,123)->state=="💼 Corpo · 📊 Level 60 · ⭐ Street Cred 50","detailed character");
  p.level=false; p.lifePath=false; p.streetCred=false;
  check(format(s,p,123)->state.empty(),"independent privacy");
  p=Privacy{}; p.style=Style::Minimal;
- check(format(s,p,123)->details=="Exploring Night City" && format(s,p,123)->state.empty(),"minimal");
+ check(format(s,p,123)->details=="🚶 Exploring · 🌃 Night City" && format(s,p,123)->state.empty(),"minimal");
  s.phase=Phase::Pursuit; s.heat=5; p=Privacy{};
- check(format(s,p,123)->details=="Surviving MaxTac" && format(s,p,123)->state=="★★★★★ · Watson","stars");
+ check(format(s,p,123)->details=="⚠️ MaxTac · ★★★★★ · 🗺️ Watson · 📍 Little China","stars");
  p.stars=false;
- check(format(s,p,123)->state=="Wanted level 5 · Watson","text");
+ check(format(s,p,123)->details.find("Wanted level 5")!=std::string::npos,"text");
  p.heat=false; p.district=false;
- check(format(s,p,123)->details=="Wanted by NCPD" && format(s,p,123)->state.empty(),"heat privacy");
+ check(format(s,p,123)->details=="🚨 Pursuit" && format(s,p,123)->state.empty(),"heat privacy");
  s.phase=Phase::NoPlayer; p=Privacy{};
  check(format(s,p,123)->state.empty(),"no stale player data");
- s.phase=Phase::Mounted; s.vehicle=std::string(127,'a')+"\xE2\x82\xAC";
- check(format(s,p,123)->state.size()==127,"utf8 boundary");
+ s.phase=Phase::Mounted; s.vehicle=std::string(125,'a')+"\xE2\x82\xAC";
+ check(format(s,p,123)->state.size()==128,"UTF-8 byte budget");
+ s.vehicle=std::string(119,'a')+"\xE2\x82\xAC";
+ check(format(s,p,123)->state.size()==127,"UTF-8 boundary");
  p.vehicle=false; p.district=false; p.timer=false;
  check(format(s,p,123)->state.empty() && format(s,p,123)->startMs==0,"visibility");
- p=Privacy{}; s.phase=Phase::Driving; s.vehicle="Caliburn"; s.radio="98.7 Body Heat Radio"; s.track="Night City";
- check(format(s,p,123)->state=="Caliburn · 98.7 Body Heat Radio · Night City","vehicle radio");
- p.track=false; check(format(s,p,123)->state=="Caliburn · 98.7 Body Heat Radio","track privacy");
- p.radio=false; check(format(s,p,123)->state=="Caliburn","radio privacy");
+ p=Privacy{}; s.phase=Phase::Driving; s.vehicle="Caliburn"; s.vehicleKind=VehicleKind::Car; s.radio="98.7 Body Heat Radio"; s.track="Night City";
+ check(format(s,p,123)->state=="🚗 Caliburn · 📻 98.7 Body Heat Radio · 🎵 Night City","vehicle radio");
+ p.track=false; check(format(s,p,123)->state=="🚗 Caliburn · 📻 98.7 Body Heat Radio","track privacy");
+ p.radio=false; check(format(s,p,123)->state=="🚗 Caliburn","radio privacy");
  s.phase=Phase::InWorld; p.quest=true;
- check(format(s,p,123)->state=="Spoiler","quest opt in");
- p.quest=false; check(format(s,p,123)->state=="Corpo · Level 60","quest privacy");
+ check(format(s,p,123)->state=="📋 Spoiler","quest opt in");
+ p.quest=false; check(format(s,p,123)->state=="💼 Corpo · 📊 Level 60","quest privacy");
  s.phase=Phase::Pursuit; p.radio=true; p.quest=true;
- check(format(s,p,123)->state=="★★★★★ · Watson","pursuit priority");
+ check(format(s,p,123)->state.empty(),"pursuit priority");
  s.phase=Phase::NoPlayer; check(format(s,p,123)->state.empty(),"no stale radio or quest");
  p.enabled=false; check(!format(s,p,123),"disabled");
+ p=Privacy{}; s.phase=Phase::Combat; s.locale="ko-kr";
+ check(format(s,p,123)->details.starts_with("🔫 전투 중"),"Korean");
+ s.locale="pl-pl"; check(format(s,p,123)->details.starts_with("🔫 Walka"),"Polish");
+ s.locale="unknown"; check(format(s,p,123)->details.starts_with("🔫 Conflict"),"English fallback");
+ constexpr std::array locales{"en-us","pl-pl","ko-kr","de-de","fr-fr","it-it","es-es","es-mx","pt-br","ru-ru","uk-ua","cs-cz","hu-hu","tr-tr","ar-ar","ja-jp","zh-cn","zh-tw","th-th"};
+ for(auto locale:locales) {
+    check(normalizeLocale(locale)==locale,"supported locale");
+    for(size_t i=0;i<static_cast<size_t>(Label::Count);++i)
+        check(!localized(locale,static_cast<Label>(i)).empty(),"complete catalog");
+ }
+ check(settingsLocale(R"([{"group_name":"/language","options":[{"name":"VoiceOver","value":"en-us"},{"name":"Subtitles","value":"ko-kr"},{"name":"OnScreen","value":"pl-pl"}]}])")=="ko-kr","subtitle preference");
+ check(settingsLocale(R"([{"group_name":"/language","options":[{"name":"Subtitles","value":"unknown"},{"name":"OnScreen","value":"pl-pl"}]}])")=="pl-pl","interface fallback");
+ check(settingsLocale(R"([{"group_name":"/audio/subtitles","options":[{"name":"Subtitles","value":"ko-kr"}]}])").empty(),"unrelated group ignored");
+ check(normalizeLocale("ES-419")=="es-mx" && normalizeLocale("AR-SA")=="ar-ar","locale aliases");
 }

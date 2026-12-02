@@ -2,7 +2,7 @@
 
 Native Discord Rich Presence for Cyberpunk 2077.
 
-Version 1.0.0 · Cyberpunk 2077 2.50 · Windows x64
+Version 1.0.1 · Cyberpunk 2077 2.50 · Windows x64
 
 ## Requirements
 
@@ -17,6 +17,13 @@ Version 1.0.0 · Cyberpunk 2077 2.50 · Windows x64
 - Character level, Street Cred and life path.
 - Tracked quest titles (opt-in to avoid spoilers).
 - Immersive, Minimal and Detailed styles; session timer and privacy settings.
+
+- Emoji-rich presence and built-in translations for all 19 official text languages. CPRPC follows the saved Subtitles setting, then OnScreen, then English. Localized game-provided names continue using the game's own resolver and may follow OnScreen if the two preferences differ.
+- Separately marked district and subdistrict; RTTI-based car, motorcycle and AV detection. Supercar/off-road icons are reserved for a future reliable class source, not guessed from localized names.
+
+## Updating from 1.0.0
+
+Close the game and replace only `red4ext/plugins/CPRPC/CPRPC.dll`. The existing M1 Arc 1.1.0 manifest, Discord runtime and application ID are unchanged. Rebuilding the DLL still requires the existing Discord SDK.
 
 ## Installation
 

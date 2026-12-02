@@ -5,10 +5,13 @@
 
 namespace cprpc {
 enum class Phase { Unknown, Menu, Loading, Exploring, Driving, Combat, Pursuit, NoPlayer, Mounted, InWorld };
+enum class VehicleKind { Unknown, Car, Motorcycle, AirVehicle, Supercar, OffRoad };
 struct Snapshot {
     Phase phase = Phase::Unknown;
     std::string district, vehicle, quest, lifePath, radio, track;
     std::optional<int> level, streetCred, heat;
+    std::string subdistrict, locale = "en-us";
+    VehicleKind vehicleKind = VehicleKind::Unknown;
 };
 enum class Style { Immersive, Minimal, Detailed };
 struct Privacy {
