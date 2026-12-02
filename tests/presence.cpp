@@ -61,7 +61,7 @@ int main() {
  check(format(s,p,123)->details=="🏍️ 한글한글한글한글한글한글한글한…","wide text budget");
  p.style=Style::Detailed; s.vehicle=std::string(119,'a')+"\xE2\x82\xAC";
  check(format(s,p,123)->state.size()==127,"detailed UTF-8 boundary");
- p.vehicle=false; p.district=false; p.timer=false;
+ p.vehicle=false; p.district=false; p.timer=false; p.progression=false;
  check(format(s,p,123)->state.empty() && format(s,p,123)->startMs==0,"visibility");
  p=Privacy{}; s.phase=Phase::Driving; s.vehicle="Caliburn"; s.vehicleKind=VehicleKind::Car; s.radio="98.7 Body Heat Radio"; s.track="Night City";
  check(format(s,p,123)->details=="📻 Night City" && format(s,p,123)->state=="🗺️ Watson · Little China","radio before vehicle");
