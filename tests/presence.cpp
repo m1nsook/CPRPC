@@ -30,7 +30,11 @@ int main() {
  check(format(s,p,123)->details=="🚨 Pursuit" && format(s,p,123)->state.empty(),"heat privacy");
  s.phase=Phase::NoPlayer; p=Privacy{};
  check(format(s,p,123)->state.empty(),"no stale player data");
- s.phase=Phase::Mounted; s.vehicle=std::string(125,'a')+"\xE2\x82\xAC";
+ s.phase=Phase::Mounted;
+ check(format(s,p,123)->details.starts_with("🚘 Traveling"),"unknown driver is not a passenger");
+ s.passengerConfirmed=true;
+ check(format(s,p,123)->details.starts_with("🚕 Passenger"),"confirmed passenger");
+ s.vehicle=std::string(125,'a')+"\xE2\x82\xAC";
  check(format(s,p,123)->state.size()==128,"UTF-8 byte budget");
  s.vehicle=std::string(119,'a')+"\xE2\x82\xAC";
  check(format(s,p,123)->state.size()==127,"UTF-8 boundary");

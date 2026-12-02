@@ -61,7 +61,7 @@ std::optional<Presence> format(const Snapshot& s, const Privacy& p, std::uint64_
     case Phase::Menu: out.details = tagged("🎮", t(Label::Menu)); return out;
     case Phase::Loading: out.details = tagged("⏳", t(Label::Loading)); return out;
     case Phase::Unknown: out.details = tagged("🎮", t(Label::Playing)); return out;
-    case Phase::Mounted: out.details = tagged("🚕", t(Label::Passenger)); break;
+    case Phase::Mounted: out.details = tagged(s.passengerConfirmed ? "🚕" : "🚘", t(s.passengerConfirmed ? Label::Passenger : Label::Traveling)); break;
     case Phase::Driving: out.details = tagged(p.vehicle && !minimal ? vehicleIcon(s.vehicleKind) : "🚘", t(Label::Driving)); break;
     case Phase::Combat: out.details = tagged("🔫", t(Label::Conflict)); break;
     case Phase::Pursuit: out.details = tagged(heat == 5 ? "⚠️" : "🚨", t(heat == 5 ? Label::MaxTac : Label::Pursuit)); break;

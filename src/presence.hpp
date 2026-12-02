@@ -12,6 +12,7 @@ struct Snapshot {
     std::optional<int> level, streetCred, heat;
     std::string subdistrict, locale = "en-us";
     VehicleKind vehicleKind = VehicleKind::Unknown;
+    bool passengerConfirmed = false;
 };
 enum class Style { Immersive, Minimal, Detailed };
 struct Privacy {

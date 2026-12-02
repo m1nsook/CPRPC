@@ -535,6 +535,7 @@ GameSample readGame() {
             vehicle == Result::Empty ? "no" : "unavailable") +
         "; driver=" + (driver ? (*driver ? "yes" : "no") : "unavailable");
     if (vehicle == Result::Present) {
+        out.snapshot.passengerConfirmed = driver.has_value() && !*driver;
         auto* v = mounted.GetPtr();
         out.snapshot.vehicle = vehicleName(v);
         if (objectIs(v, "vehicleBikeBaseObject")) out.snapshot.vehicleKind = VehicleKind::Motorcycle;
