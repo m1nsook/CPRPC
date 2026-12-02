@@ -23,7 +23,7 @@ Version 1.0.1 · Cyberpunk 2077 2.50 · Windows x64
 
 ## Updating from 1.0.0
 
-Close the game and replace only `red4ext/plugins/CPRPC/CPRPC.dll`. The existing M1 Arc 1.1.0 manifest, Discord runtime and application ID are unchanged. Rebuilding the DLL still requires the existing Discord SDK.
+Close the game and replace only `red4ext/plugins/CPRPC/CPRPC.dll`. The existing M1 Arc 1.1.0 manifest and Discord runtime are unchanged. The default application ID is now the official Cyberpunk 2077 Discord application ID (`787443973538971748`). Rebuilding the DLL still requires the existing Discord SDK.
 
 ## Installation
 
@@ -67,9 +67,9 @@ From PowerShell in the repository root:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1
 ```
 
-The script compiles the plugin, runs tests and packages a local development ZIP at `out/CPRPC-dev.zip`. The public CPRPC application ID is configured automatically. For a different application, configure CMake manually with `-DCPRPC_APPLICATION_ID=YOUR_PUBLIC_ID`.
+The script compiles the plugin, runs tests and packages a local development ZIP at `out/CPRPC-dev.zip`. The official Cyberpunk 2077 Discord application ID (`787443973538971748`) is configured automatically. For a different application, configure CMake manually with `-DCPRPC_APPLICATION_ID=YOUR_PUBLIC_ID` (without the preset or by explicitly overriding its value).
 
-The supplied Windows x64 release SDK layout matches the build paths. The archive is not included in this repository. The M1 Arc header links to [CPRPC on Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/40154). To use artwork, register assets named `night_city` and `cprpc` in the Discord application, then add `-Artwork` to the PowerShell build command. Without registered assets, leave this option off.
+The supplied Windows x64 release SDK layout matches the build paths. The archive is not included in this repository. The M1 Arc header links to [CPRPC on Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/40154). Custom artwork requires an application you control with registered assets named `night_city` and `cprpc`; leave artwork disabled for the official game ID.
 
 No token or client secret is needed for local Rich Presence. Do not commit the SDK archive or credentials. The install tree places the official SDK runtime next to the game executable; SDK redistribution terms and loader behavior must be checked before release.
 
